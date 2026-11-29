@@ -192,6 +192,8 @@ async function onChangeProperty (property, claim) {
   claim.value.datatype = property?.datatype ?? null
   if (property) {
     const altLabel = await $wikibase.getEntityLabel(props.table, property.id, locale.value)
+    // A newer selection was made while this label was loading: its fields are already set.
+    if (claim.value.property !== property.id) return
     claim.property = { ...property, label: altLabel?.value ?? property.label }
   } else {
     claim.property = null

@@ -141,6 +141,16 @@ onMounted(() => {
   }
 })
 
+// Entities are stored by id; a monolingual value without text (language picked first)
+// counts as empty, so it neither enables save nor reaches wikibase-edit.
+function normalizeValue (value) {
+  if (value && typeof value === 'object') {
+    if ('id' in value) return value.id ?? null
+    if ('text' in value && !String(value.text ?? '').trim()) return null
+  }
+  return value
+}
+
 function addClaim () {
   const newKey = `P${Date.now()}`
   const { property, datatype } = props.value
@@ -170,7 +180,7 @@ function removeClaim (key) {
 }
 
 function updateClaimValue (value, key) {
-  claims[key].datavalue.value = value && typeof value === 'object' && 'id' in value ? value.id ?? null : value
+  claims[key].datavalue.value = normalizeValue(value)
 
   if (props.forCreate) {
     emit('update-claims-values', claims)
