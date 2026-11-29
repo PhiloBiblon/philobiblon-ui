@@ -14,7 +14,7 @@
               :delete="deleteValue"
               :mode="mode"
               @new-value="newTextValue"
-              @on-blur="emit('on-blur', $event)"
+              @on-blur="onTextBlur"
             />
             <v-select
               v-model="valueToView_.language"
@@ -127,6 +127,13 @@ onMounted(async () => {
     console.error('[TextLang] Failed to load language options from FactGrid:', err)
   }
 })
+
+// Listeners store the on-blur payload as the datavalue (extra values in AddValue, qualifiers), so
+// it must be the full monolingualtext, not the bare text of the inner field (#613).
+function onTextBlur (value) {
+  valueToView_.value = value
+  emit('on-blur', getMonolingualTextNewValue(value))
+}
 
 function newTextValue (value) {
   valueToView_.value = value

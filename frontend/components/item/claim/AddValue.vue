@@ -16,6 +16,7 @@
             type="claim"
             mode="creation"
             @on-blur="updateClaimValue($event, key)"
+            @new-value="updateClaimValue($event, key)"
           />
           <div class="d-flex ml-3 mt-1 align-center">
             <v-btn
