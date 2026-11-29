@@ -39,6 +39,8 @@ export default function createForm () {
               WHERE {
                 ?item wdt:P476 ?pbid .
                 FILTER regex(?pbid, '{{database}} {{table}} ') .
+                VALUES ?part { "BETA " "BITECA " "BITAGAP " }
+                FILTER(STRSTARTS(?pbid, ?part)) .
                 BIND(STRBEFORE(?pbid, ' ') AS ?db) .
                 {{bitagapGroupFilter}}
                 {

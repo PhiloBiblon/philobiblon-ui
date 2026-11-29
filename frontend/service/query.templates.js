@@ -257,16 +257,18 @@ export function filterQuery (query, table, sparqlQueryPrefix) {
  * aggregation is needed — a GROUP BY over the whole dataset times out on Blazegraph.
  * The outer OPTIONAL keeps items without any label/alias/desc (their ?lang is
  * unbound; the backend falls back to pbid).
+ * The top-level VALUES ?part block (never projected) makes the backend load it in
+ * one part per table, one upstream request each: the whole query sits at FactGrid's
+ * ~60 s timeout, while no single table takes more than ~25 s.
  */
 export function globalSearchQuery (sparqlQueryPrefix) {
   const query =
   `
   SELECT ?item ?pbid ?lang ?label ?aliases ?desc
   WHERE {
+    VALUES ?part { " bibid " " bioid " " geoid " " insid " " libid " " manid " " subid " " texid " }
     ?item wdt:P476 ?pbid .
-    FILTER (REGEX(?pbid, '(.*) bibid ') || REGEX(?pbid, '(.*) bioid ') || REGEX(?pbid, '(.*) geoid ')
-      || REGEX(?pbid, '(.*) insid ') || REGEX(?pbid, '(.*) libid ') || REGEX(?pbid, '(.*) manid ')
-      || REGEX(?pbid, '(.*) subid ') || REGEX(?pbid, '(.*) texid ')) .
+    FILTER (CONTAINS(?pbid, ?part))
     OPTIONAL {
       { ?item rdfs:label ?label } UNION { ?item skos:altLabel ?aliases } UNION { ?item schema:description ?desc }
       BIND(lang(COALESCE(?label, ?aliases, ?desc)) AS ?lang)

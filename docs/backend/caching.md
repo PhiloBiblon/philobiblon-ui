@@ -32,7 +32,7 @@ flowchart LR
 
 | Table | Purpose |
 |---|---|
-| `cached_query` | Registry of every query ever received: SHA-256 hash (PK, over `searchVars + "\n" + queryText`), the **full query text** (so the backend can re-execute it without any client), `search_vars`, `lang_aware` (query projects `?lang`), `db_aware` (query projects `?db`), current `generation` (0 = never loaded), `created_at` / `last_refreshed_at` / `last_accessed_at`, `last_error`, `label_hint`, `usage_total`, `source_tables` (padded tokens like `" manid copid "`: the tables the query walks, derived from its text at registration and backfilled at startup), `dirty` (must be reloaded; set by change detection, cleared only by a successful load) |
+| `cached_query` | Registry of every query ever received: SHA-256 hash (PK, over `searchVars + "\n" + queryText`), the **full query text** (so the backend can re-execute it without any client), `search_vars`, `lang_aware` (query projects `?lang`), `db_aware` (query projects `?db`), current `generation` (0 = never loaded), `created_at` / `last_refreshed_at` / `last_accessed_at`, `last_error`, `label_hint`, `usage_total`, `source_tables` (padded tokens like `" manid copid "`: the tables the query walks, derived from its text at registration and backfilled at startup when missing or empty: every `'(.*) <table> '` pbid pattern and every `" <table> "` value of a `VALUES ?part` block), `dirty` (must be reloaded; set by change detection, cleared only by a successful load) |
 | `cached_query_row` | One row per query result. Lang-aware queries fill one `label_xx` / `search_text_xx` column pair per UI language (en, ca, es, gl, pt); legacy per-language queries fill the single `label` / `search_text` pair. `search_text_xx` is the normalized composition of the query's `searchVars` values in that language; the full value map is stored as JSON `payload` (per-language values under `label_xx` / `aliases_xx` / `desc_xx` keys). Db-aware queries additionally fill `db_groups` — the row's database-group membership as space-delimited padded tokens (`" BETA BITECA "`). `item_id` is the Q-ID the row represents (first non-null of `item` / `target_item` / `analytic_item`). Indexed by `(query_hash, generation)` and by `item_id` |
 | `cache_refresh_state` | Single row: `last_change_poll_at` (watermark of the change detection), `last_full_refresh_at` (weekly full-refresh clock), `last_change_detection_error` / `_at` (last detection failure) |
 
@@ -115,10 +115,12 @@ ORIG/CARTAS selection returned zero subject options.
 ### Loading, refresh and eviction
 
 - **Loads** execute with a forced HTTP/1.1 client, a 15-minute timeout and exponential
-  backoff retries (`search.index.retry.*`). Results swap in under a new *generation*;
+  backoff retries (`search.index.retry.*`), applied to each upstream part on its own
+  (see [Partitioned loads](#partitioned-loads); an unpartitioned query is one part). Results swap in under a new *generation*;
   on failure or an empty re-load the previous generation keeps serving. A successful load
   clears the query's `dirty` flag; a failed or empty one leaves it set, so the query is
-  retried the next night.
+  retried the next night. Only upstream requests are retried: any other load failure (e.g.
+  saving the rows) fails at once and is logged as not retried.
 - **Usage tracking** (observability and eviction only): every warm hit increments an in-memory
   per-query counter, persisted to `usage_total` with the same throttling (at most once per
   hour) as `last_accessed_at`. Pending counts are flushed before the nightly eviction, so a
@@ -143,6 +145,46 @@ ORIG/CARTAS selection returned zero subject options.
   Cross-table `?bg` and `owl:sameAs` dependencies are only covered by the weekly full refresh.
 - **Startup**: no full refresh (the H2 file persists); only orphan-row cleanup and
   resuming queries that never completed a load.
+
+### Partitioned loads
+
+FactGrid's Blazegraph kills any query after ~60 s, and the heaviest cached queries sit at
+that limit when run whole (the global search took ~58 s, texid simple search ~34 s with
+frequent retries). A query can therefore declare the **parts** the loader sends upstream
+one by one, with a reserved `VALUES ?part { … }` block:
+
+```sparql
+SELECT ?item ?pbid ?lang ?label ?aliases ?desc
+WHERE {
+  VALUES ?part { " bibid " " bioid " … " texid " }
+  ?item wdt:P476 ?pbid .
+  FILTER (CONTAINS(?pbid, ?part))
+  …
+}
+```
+
+- The block must be an element of the **top-level group** of the `WHERE` clause, have
+  **2 or more rows** and `?part` as its **only** variable, and `?part` must **not be
+  projected** (it would enter the pivot key). Anything else — no block, a block nested in an
+  `OPTIONAL`/`UNION`/subquery, extra variables, a single row, a projected `?part` — loads the
+  query whole, with its text sent upstream unchanged.
+- `SparqlQueryPartitioner` parses the query with Jena, replaces the block with a one-row
+  block per value and serializes each part again: equivalent but not byte-identical, and
+  carrying Blazegraph's built-in prefixes explicitly. The cache key (hash of the original
+  text), `/api/search` and `/api/sparql` are unaffected.
+- Parts run **sequentially** (only one request of ours upstream at a time, as before) and
+  each is **retried on its own** with the usual backoff. Every part is read fully into memory
+  before it is pivoted, and all parts feed one row builder, so an item whose bindings span
+  parts still becomes one pivoted row.
+- The generation stays **atomic**: if one part exhausts its retries, the parts already
+  fetched are discarded, nothing is saved, the previous generation keeps serving, `dirty`
+  stays set, and `lastError` (plus the ERROR log) names the failed part (`part 3/8: …`).
+- Currently partitioned: the global search (one part per table) and texid simple search
+  (one part per database: `BETA `/`BITECA `/`BITAGAP `).
+- Why not other splits: a **trailing** `VALUES` clause (after the `WHERE`) makes Blazegraph
+  return an empty result, hence the block inside the group; `LIMIT`/`OFFSET` paging costs
+  everything before each page (`OFFSET 740000` took 46 s) and the `ORDER BY` it needs to be
+  stable times out.
 
 ### Configuration
 

@@ -12,6 +12,7 @@ import io.github.philobiblon.backend.service.CacheChangeTracker;
 import io.github.philobiblon.backend.representation.SearchResponse;
 import org.apache.jena.query.ResultSet;
 import org.apache.jena.query.ResultSetFactory;
+import org.apache.jena.query.ResultSetRewindable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.mockito.ArgumentCaptor;
@@ -51,23 +52,55 @@ import static org.mockito.Mockito.when;
 
 class SparqlCacheServiceImplTest {
 
-    // --- Retry behaviour (ported from QuickSearchServiceImplTest) ---
+    // --- Retry behaviour (per upstream part) ---
 
-    @Test
-    void retriesAndEventuallySucceeds() {
-        AtomicInteger calls = new AtomicInteger();
-        SparqlCacheServiceImpl service = new SparqlCacheServiceImpl(null, null) {
+    private static final String UNPARTITIONED = "SELECT ?label WHERE { ?item <http://x/p> ?label }";
+
+    private static final String PARTITIONED = """
+            PREFIX wdt: <http://x/prop/direct/>
+            SELECT ?item ?label ?lang ?db WHERE {
+              VALUES ?part { "BETA " "BITECA " }
+              ?item wdt:P476 ?pbid .
+              FILTER(STRSTARTS(?pbid, ?part))
+              ?item wdt:P2 ?label .
+            }
+            """;
+
+    private static final String EMPTY_RESULT = """
+            {"head": {"vars": ["label"]}, "results": {"bindings": []}}
+            """;
+
+    /** A service whose repository holds one query and records every saved row. */
+    private static SparqlCacheServiceImpl serviceFor(CachedQuery cq, CachedQueryRowRepository rowRepository,
+                                                     java.util.function.Function<String, ResultSetRewindable> executor) {
+        CachedQueryRepository queryRepository = mockQueryRepository();
+        when(queryRepository.findById(cq.getQueryHash())).thenReturn(Optional.of(cq));
+        SparqlCacheServiceImpl service = new SparqlCacheServiceImpl(queryRepository, rowRepository) {
             @Override
-            boolean loadQuery(String queryHash) {
-                if (calls.incrementAndGet() < 3) {
-                    throw new RuntimeException("simulated 429");
-                }
-                return true;
+            ResultSetRewindable executePart(String sparqlText) {
+                return executor.apply(sparqlText);
             }
         };
         service.retryMaxAttempts = 3;
         service.retryInitialBackoffMs = 1L;
         service.retryBackoffMultiplier = 1.0;
+        return service;
+    }
+
+    private static CachedQuery query(String sparqlText, String searchVars) {
+        return new CachedQuery("hash1", sparqlText, searchVars, null, Instant.now(), false, false, false);
+    }
+
+    @Test
+    void retriesAndEventuallySucceeds() {
+        AtomicInteger calls = new AtomicInteger();
+        SparqlCacheServiceImpl service = serviceFor(query(UNPARTITIONED, "label"),
+                mock(CachedQueryRowRepository.class), text -> {
+                    if (calls.incrementAndGet() < 3) {
+                        throw new RuntimeException("simulated 429");
+                    }
+                    return rewindable(EMPTY_RESULT);
+                });
 
         assertTrue(service.loadQueryWithRetry("hash1"));
         assertEquals(3, calls.get());
@@ -76,37 +109,166 @@ class SparqlCacheServiceImplTest {
     @Test
     void givesUpAfterMaxAttemptsAndReturnsFalse() {
         AtomicInteger calls = new AtomicInteger();
-        SparqlCacheServiceImpl service = new SparqlCacheServiceImpl(mockQueryRepository(), null) {
-            @Override
-            boolean loadQuery(String queryHash) {
-                calls.incrementAndGet();
-                throw new RuntimeException("simulated 429");
-            }
-        };
-        service.retryMaxAttempts = 3;
-        service.retryInitialBackoffMs = 1L;
-        service.retryBackoffMultiplier = 1.0;
+        CachedQuery cq = query(UNPARTITIONED, "label");
+        SparqlCacheServiceImpl service = serviceFor(cq, mock(CachedQueryRowRepository.class), text -> {
+            calls.incrementAndGet();
+            throw new RuntimeException("simulated 429");
+        });
+        service.retryMaxAttempts = 5;
 
         assertFalse(service.loadQueryWithRetry("hash1"));
-        assertEquals(3, calls.get());
+        assertEquals(5, calls.get());
+        assertEquals("java.lang.RuntimeException: simulated 429", cq.getLastError());
+    }
+
+    @Test
+    void nonUpstreamFailureIsNotRetried() {
+        AtomicInteger calls = new AtomicInteger();
+        CachedQueryRowRepository rowRepository = mock(CachedQueryRowRepository.class);
+        when(rowRepository.saveAll(any())).thenThrow(new RuntimeException("simulated H2 failure"));
+        CachedQuery cq = query(UNPARTITIONED, "label");
+        SparqlCacheServiceImpl service = serviceFor(cq, rowRepository, text -> {
+            calls.incrementAndGet();
+            return rewindable(EMPTY_RESULT);
+        });
+        service.retryMaxAttempts = 5;
+
+        assertFalse(service.loadQueryWithRetry("hash1"));
+        assertEquals(1, calls.get());
+        assertEquals("java.lang.RuntimeException: simulated H2 failure", cq.getLastError());
     }
 
     @Test
     void succeedsOnFirstAttemptWithoutRetrying() {
         AtomicInteger calls = new AtomicInteger();
-        SparqlCacheServiceImpl service = new SparqlCacheServiceImpl(null, null) {
-            @Override
-            boolean loadQuery(String queryHash) {
-                calls.incrementAndGet();
-                return true;
-            }
-        };
-        service.retryMaxAttempts = 3;
-        service.retryInitialBackoffMs = 1L;
-        service.retryBackoffMultiplier = 1.0;
+        SparqlCacheServiceImpl service = serviceFor(query(UNPARTITIONED, "label"),
+                mock(CachedQueryRowRepository.class), text -> {
+                    calls.incrementAndGet();
+                    return rewindable(EMPTY_RESULT);
+                });
 
         assertTrue(service.loadQueryWithRetry("hash1"));
         assertEquals(1, calls.get());
+    }
+
+    @Test
+    void unpartitionedQueryIsSentUnchanged() {
+        List<String> sent = new java.util.ArrayList<>();
+        SparqlCacheServiceImpl service = serviceFor(query(UNPARTITIONED, "label"),
+                mock(CachedQueryRowRepository.class), text -> {
+                    sent.add(text);
+                    return rewindable(EMPTY_RESULT);
+                });
+
+        assertTrue(service.loadQueryWithRetry("hash1"));
+        assertEquals(List.of(UNPARTITIONED), sent);
+    }
+
+    // --- Partitioned loads ---
+
+    private static String partOf(String text) {
+        if (text.contains("\"BETA \"")) {
+            return "BETA";
+        }
+        if (text.contains("\"BITECA \"")) {
+            return "BITECA";
+        }
+        throw new AssertionError("unexpected part " + text);
+    }
+
+    @Test
+    void partitionedQueryExecutesOnePartAtATimeInOrder() {
+        List<String> sent = new java.util.ArrayList<>();
+        AtomicInteger running = new AtomicInteger();
+        SparqlCacheServiceImpl service = serviceFor(query(PARTITIONED, "label"),
+                mock(CachedQueryRowRepository.class), text -> {
+                    assertEquals(1, running.incrementAndGet());
+                    sent.add(partOf(text));
+                    running.decrementAndGet();
+                    return rewindable(EMPTY_RESULT);
+                });
+
+        assertTrue(service.loadQueryWithRetry("hash1"));
+        assertEquals(List.of("BETA", "BITECA"), sent);
+    }
+
+    @Test
+    void itemSpanningPartsBecomesOnePivotedRow() {
+        CachedQueryRowRepository rowRepository = mock(CachedQueryRowRepository.class);
+        SparqlCacheServiceImpl service = serviceFor(query(PARTITIONED, "label"), rowRepository,
+                text -> "BETA".equals(partOf(text)) ? rewindable("""
+                        {"head": {"vars": ["item", "label", "lang", "db"]}, "results": {"bindings": [
+                          {"item": {"type": "uri", "value": "http://x/entity/Q1"},
+                           "label": {"type": "literal", "value": "Rosa", "xml:lang": "en"},
+                           "lang": {"type": "literal", "value": "en"},
+                           "db": {"type": "literal", "value": "BETA"}}
+                        ]}}
+                        """) : rewindable("""
+                        {"head": {"vars": ["item", "label", "lang", "db"]}, "results": {"bindings": [
+                          {"item": {"type": "uri", "value": "http://x/entity/Q1"},
+                           "label": {"type": "literal", "value": "Rosa ca", "xml:lang": "ca"},
+                           "lang": {"type": "literal", "value": "ca"},
+                           "db": {"type": "literal", "value": "BITECA"}}
+                        ]}}
+                        """));
+
+        assertTrue(service.loadQueryWithRetry("hash1"));
+
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<CachedQueryRow>> saved = ArgumentCaptor.forClass(List.class);
+        verify(rowRepository).saveAll(saved.capture());
+        assertEquals(1, saved.getValue().size());
+        CachedQueryRow row = saved.getValue().get(0);
+        assertEquals("Q1", row.getItemId());
+        assertEquals("Rosa", row.getLabel(CacheLang.EN));
+        assertEquals("Rosa ca", row.getLabel(CacheLang.CA));
+        assertEquals(" BETA BITECA ", row.getDbGroups());
+    }
+
+    @Test
+    void failedPartIsRetriedAloneAndTheLoadSucceeds() {
+        Map<String, AtomicInteger> calls = new java.util.HashMap<>();
+        SparqlCacheServiceImpl service = serviceFor(query(PARTITIONED, "label"),
+                mock(CachedQueryRowRepository.class), text -> {
+                    String part = partOf(text);
+                    int call = calls.computeIfAbsent(part, p -> new AtomicInteger()).incrementAndGet();
+                    if ("BITECA".equals(part) && call == 1) {
+                        throw new RuntimeException("simulated truncated response");
+                    }
+                    return rewindable(EMPTY_RESULT);
+                });
+
+        assertTrue(service.loadQueryWithRetry("hash1"));
+        assertEquals(1, calls.get("BETA").get());
+        assertEquals(2, calls.get("BITECA").get());
+    }
+
+    @Test
+    void partExhaustingRetriesKeepsPreviousGenerationAndNamesThePart() {
+        CachedQueryRowRepository rowRepository = mock(CachedQueryRowRepository.class);
+        CachedQuery cq = query(PARTITIONED, "label");
+        cq.setGeneration(42L);
+        cq.setDirty(true);
+        Map<String, AtomicInteger> calls = new java.util.HashMap<>();
+        SparqlCacheServiceImpl service = serviceFor(cq, rowRepository, text -> {
+            String part = partOf(text);
+            calls.computeIfAbsent(part, p -> new AtomicInteger()).incrementAndGet();
+            if ("BITECA".equals(part)) {
+                throw new RuntimeException("simulated timeout");
+            }
+            return rewindable(EMPTY_RESULT);
+        });
+
+        assertFalse(service.loadQueryWithRetry("hash1"));
+
+        assertEquals(1, calls.get("BETA").get());
+        assertEquals(3, calls.get("BITECA").get());
+        verify(rowRepository, never()).saveAll(any());
+        verify(rowRepository, never()).deleteByQueryHashAndGenerationNot(anyString(), anyLong());
+        assertEquals(42L, cq.getGeneration());
+        assertTrue(cq.isDirty());
+        assertTrue(cq.getLastError().startsWith("part 2/2: "), cq.getLastError());
+        assertTrue(cq.getLastError().contains("simulated timeout"), cq.getLastError());
     }
 
     // --- Single-flight ---
@@ -346,13 +508,32 @@ class SparqlCacheServiceImplTest {
     }
 
     @Test
-    void globalQueryDerivesAllEightTables() {
-        StringBuilder query = new StringBuilder("SELECT * WHERE {");
-        for (String table : List.of("bibid", "bioid", "geoid", "insid", "libid", "manid", "subid", "texid")) {
-            query.append(" FILTER regex(?p, '(.*) ").append(table).append(" ')");
-        }
+    void globalQueryDerivesAllEightTablesFromItsPartBlock() {
+        // Shape of frontend/service/query.templates.js globalSearchQuery: tables only in VALUES ?part.
+        String global = """
+                SELECT ?item ?pbid ?lang ?label ?aliases ?desc
+                WHERE {
+                  VALUES ?part { " bibid " " bioid " " geoid " " insid " " libid " " manid " " subid " " texid " }
+                  ?item wdt:P476 ?pbid .
+                  FILTER (CONTAINS(?pbid, ?part))
+                }
+                """;
         assertEquals(" bibid bioid geoid insid libid manid subid texid ",
-                SparqlCacheServiceImpl.deriveSourceTables(query.toString()));
+                SparqlCacheServiceImpl.deriveSourceTables(global));
+    }
+
+    @Test
+    void partValuesWithoutPaddingAreNotTables() {
+        // Shape of the texid simple_search template: parts split by database, table from the regex.
+        String texid = """
+                SELECT ?item ?label ?db WHERE {
+                  ?item wdt:P476 ?pbid .
+                  FILTER regex(?pbid, '(.*) texid ') .
+                  VALUES ?part { "BETA " "BITECA " "BITAGAP " }
+                  FILTER(STRSTARTS(?pbid, ?part)) .
+                }
+                """;
+        assertEquals(" texid ", SparqlCacheServiceImpl.deriveSourceTables(texid));
     }
 
     @Test
@@ -385,6 +566,24 @@ class SparqlCacheServiceImplTest {
         assertEquals(" texid ", old.getSourceTables());
         verify(queryRepository).save(old);
         verify(queryRepository, never()).save(current);
+    }
+
+    @Test
+    void initRederivesBlankSourceTablesAndSavesOnlyWhenTheyChange() {
+        CachedQueryRepository queryRepository = mock(CachedQueryRepository.class);
+        CachedQuery partitioned = new CachedQuery("global", "VALUES ?part { \" bibid \" \" texid \" }", "label", null,
+                Instant.now(), false, false, false);
+        partitioned.setSourceTables("");
+        CachedQuery tableless = new CachedQuery("plain", "SELECT ?label WHERE { ?item wdt:P2 ?label }", "label", null,
+                Instant.now(), false, false, false);
+        tableless.setSourceTables("");
+        when(queryRepository.findAll()).thenReturn(List.of(partitioned, tableless));
+
+        new SparqlCacheServiceImpl(queryRepository, null).init();
+
+        assertEquals(" bibid texid ", partitioned.getSourceTables());
+        verify(queryRepository).save(partitioned);
+        verify(queryRepository, never()).save(tableless);
     }
 
     @Test
@@ -1267,6 +1466,10 @@ class SparqlCacheServiceImplTest {
         CachedQueryRepository repository = mock(CachedQueryRepository.class);
         when(repository.findById(anyString())).thenReturn(Optional.empty());
         return repository;
+    }
+
+    private static ResultSetRewindable rewindable(String json) {
+        return ResultSetFactory.copyResults(resultSet(json));
     }
 
     private static ResultSet resultSet(String json) {
