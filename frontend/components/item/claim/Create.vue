@@ -183,16 +183,19 @@ watch(claims, (newValue) => {
 }, { deep: true })
 
 async function onChangeProperty (property, claim) {
+  // Update the snak before any await: v-model has already changed claim.property, so the value
+  // field (keyed by the property id) remounts on the next tick and reads property/datatype on
+  // mount. Set after the await, it mounted with a null datatype and rendered nothing (#612).
+  claim.value.datavalue.value = null
+  claim.value.property = property?.id ?? null
+  claim.mainsnak.property = property?.id ?? null
+  claim.value.datatype = property?.datatype ?? null
   if (property) {
     const altLabel = await $wikibase.getEntityLabel(props.table, property.id, locale.value)
     claim.property = { ...property, label: altLabel?.value ?? property.label }
   } else {
     claim.property = null
   }
-  claim.value.datavalue.value = null
-  claim.value.property = property?.id ?? null
-  claim.mainsnak.property = property?.id ?? null
-  claim.value.datatype = property?.datatype ?? null
 }
 
 function onNewValue (event, claim) {
