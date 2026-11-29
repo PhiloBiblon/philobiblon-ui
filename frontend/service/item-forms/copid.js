@@ -13,10 +13,11 @@ export default function createItemForm () {
     // instead, matching the order the label itself uses. Every other
     // table's legacy add-order already matched its label order.
     label: {
-      // `${P329}[, ${position}]. ${P839}`, position from a P10 claim or
-      // (as a fallback) a P10 qualifier on P329.
+      // `Ed.: ${P329}[, ${position}]. ${P839}`, position from a P10 claim or
+      // (as a fallback) a P10 qualifier on P329. Every copy is a copy of an
+      // edition, so the label always starts with "Ed.: " (#611).
       parts: [
-        { source: { claim: 'P329' }, required: true },
+        { source: { claim: 'P329' }, required: true, wrap: 'Ed.: %s' },
         {
           source: { anyOf: [{ claim: 'P10' }, { qualifier: { of: 'P329', id: 'P10' } }] },
           required: false,

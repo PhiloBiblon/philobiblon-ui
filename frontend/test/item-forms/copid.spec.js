@@ -18,12 +18,12 @@ describe('copid item-form', () => {
 
   it('builds "holding. edition" without a position', async () => {
     const snapshot = normalizeClaims([claim('P329', 'Holding'), claim('P839', 'Edition')])
-    await expect(buildLabel(form, snapshot)).resolves.toBe('Holding. Edition')
+    await expect(buildLabel(form, snapshot)).resolves.toBe('Ed.: Holding. Edition')
   })
 
   it('builds "holding, position. edition" with a direct P10 claim', async () => {
     const snapshot = normalizeClaims([claim('P329', 'Holding'), claim('P10', 'f. 3r'), claim('P839', 'Edition')])
-    await expect(buildLabel(form, snapshot)).resolves.toBe('Holding, f. 3r. Edition')
+    await expect(buildLabel(form, snapshot)).resolves.toBe('Ed.: Holding, f. 3r. Edition')
   })
 
   it('falls back to a P10 qualifier on P329 when there is no direct P10 claim', async () => {
@@ -31,7 +31,7 @@ describe('copid item-form', () => {
       claim('P329', 'Holding', { qualifiers: [qualifier('P10', 'f. 3r')] }),
       claim('P839', 'Edition')
     ])
-    await expect(buildLabel(form, snapshot)).resolves.toBe('Holding, f. 3r. Edition')
+    await expect(buildLabel(form, snapshot)).resolves.toBe('Ed.: Holding, f. 3r. Edition')
   })
 
   it('is invalid without P839', () => {
