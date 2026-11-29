@@ -32,7 +32,7 @@ flowchart LR
 
 | Table | Purpose |
 |---|---|
-| `cached_query` | Registry of every query ever received: SHA-256 hash (PK, over `searchVars + "\n" + queryText`), the **full query text** (so the backend can re-execute it without any client), `search_vars`, `lang_aware` (query projects `?lang`), `db_aware` (query projects `?db`), current `generation` (0 = never loaded), `created_at` / `last_refreshed_at` / `last_accessed_at`, `last_error`, `label_hint`, `usage_total`, `source_tables` (padded tokens like `" manid copid "`: the tables the query walks, derived from its text at registration and backfilled at startup), `dirty` (must be reloaded; set by change detection, cleared only by a successful load) |
+| `cached_query` | Registry of every query ever received: SHA-256 hash (PK, over `searchVars + "\n" + queryText`), the **full query text** (so the backend can re-execute it without any client), `search_vars`, `lang_aware` (query projects `?lang`), `db_aware` (query projects `?db`), current `generation` (0 = never loaded), `created_at` / `last_refreshed_at` / `last_accessed_at`, `last_error`, `label_hint`, `usage_total`, `source_tables` (padded tokens like `" manid copid "`: the tables the query walks, derived from its text at registration and backfilled at startup when missing or empty: every `'(.*) <table> '` pbid pattern and every `" <table> "` value of a `VALUES ?part` block), `dirty` (must be reloaded; set by change detection, cleared only by a successful load) |
 | `cached_query_row` | One row per query result. Lang-aware queries fill one `label_xx` / `search_text_xx` column pair per UI language (en, ca, es, gl, pt); legacy per-language queries fill the single `label` / `search_text` pair. `search_text_xx` is the normalized composition of the query's `searchVars` values in that language; the full value map is stored as JSON `payload` (per-language values under `label_xx` / `aliases_xx` / `desc_xx` keys). Db-aware queries additionally fill `db_groups` — the row's database-group membership as space-delimited padded tokens (`" BETA BITECA "`). `item_id` is the Q-ID the row represents (first non-null of `item` / `target_item` / `analytic_item`). Indexed by `(query_hash, generation)` and by `item_id` |
 | `cache_refresh_state` | Single row: `last_change_poll_at` (watermark of the change detection), `last_full_refresh_at` (weekly full-refresh clock), `last_change_detection_error` / `_at` (last detection failure) |
 
@@ -119,7 +119,8 @@ ORIG/CARTAS selection returned zero subject options.
   (see [Partitioned loads](#partitioned-loads); an unpartitioned query is one part). Results swap in under a new *generation*;
   on failure or an empty re-load the previous generation keeps serving. A successful load
   clears the query's `dirty` flag; a failed or empty one leaves it set, so the query is
-  retried the next night.
+  retried the next night. Only upstream requests are retried: any other load failure (e.g.
+  saving the rows) fails at once and is logged as not retried.
 - **Usage tracking** (observability and eviction only): every warm hit increments an in-memory
   per-query counter, persisted to `usage_total` with the same throttling (at most once per
   hour) as `last_accessed_at`. Pending counts are flushed before the nightly eviction, so a

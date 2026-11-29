@@ -85,11 +85,13 @@ public class SparqlCacheServiceImpl implements SparqlCacheService {
      * from related subject labels) are collected per row into bitagap_groups.
      */
     private static final String BG_VAR = "bg";
-    /*
-     * Load-partition var ?part ({@link SparqlQueryPartitioner#PART_VAR}): a top-level
-     * VALUES ?part { ... } block (2+ rows, never projected) makes the loader send the query
-     * once per value and pivot every part into one generation. It never reaches the pivot.
+    /**
+     * Load-partition var: a top-level VALUES ?part { ... } block (2+ rows, never projected) makes
+     * the loader send the query once per value and pivot every part into one generation (see
+     * {@link SparqlQueryPartitioner}). It never reaches the pivot. Values padded with a space on
+     * each side (" bibid ") also name a source table, like the pbid pattern does.
      */
+    private static final String PART_VAR = SparqlQueryPartitioner.PART_VAR;
     private static final String ALIASES_VAR = "aliases";
     private static final String DESC_VAR = "desc";
     /**
@@ -103,6 +105,9 @@ public class SparqlCacheServiceImpl implements SparqlCacheService {
             .flatMap(var -> Arrays.stream(CacheLang.values()).map(lang -> var + "_" + lang.getCode()))
             .collect(Collectors.toUnmodifiableSet());
     private static final Pattern SOURCE_TABLE_PATTERN = Pattern.compile("\\(\\.\\*\\) (\\w+) ");
+    private static final Pattern PART_BLOCK_PATTERN = Pattern.compile(
+            "VALUES\\s+\\?" + PART_VAR + "\\s*\\{([^}]*)}", Pattern.CASE_INSENSITIVE);
+    private static final Pattern PART_TABLE_PATTERN = Pattern.compile("\" (\\w+) \"");
     private static final List<String> ITEM_VARS = List.of("item", "target_item", "analytic_item");
     private static final String DEFAULT_SEARCH_VARS = LABEL_VAR;
     private static final int LABEL_MAX_LENGTH = 1000;
@@ -186,9 +191,13 @@ public class SparqlCacheServiceImpl implements SparqlCacheService {
             return thread;
         });
         for (CachedQuery cq : queryRepository.findAll()) {
-            if (cq.getSourceTables() == null) {
-                cq.setSourceTables(deriveSourceTables(cq.getSparqlText()));
-                queryRepository.save(cq);
+            // Blank too: a query whose tables a newer derivation can find (e.g. from VALUES ?part) gets them.
+            if (cq.getSourceTables() == null || cq.getSourceTables().isBlank()) {
+                String derived = deriveSourceTables(cq.getSparqlText());
+                if (!derived.equals(cq.getSourceTables())) {
+                    cq.setSourceTables(derived);
+                    queryRepository.save(cq);
+                }
             }
             generationByHash.put(cq.getQueryHash(), cq.getGeneration());
             traitsByHash.put(cq.getQueryHash(), new QueryTraits(cq.isLangAware(), cq.isDbAware(), cq.isBgAware()));
@@ -376,7 +385,9 @@ public class SparqlCacheServiceImpl implements SparqlCacheService {
 
     /**
      * Tables a query walks, as padded tokens (" manid copid "): every {@code '(.*) <table> '} pbid
-     * pattern in its text, plus copid when the text mentions {@code "copid"}. Empty when none is found.
+     * pattern in its text, every {@code " <table> "} value of a {@code VALUES ?part} block (the
+     * partitioned global query), plus copid when the text mentions {@code "copid"}. Empty when none
+     * is found. Part values without that padding (e.g. {@code "BETA "}) are not tables.
      */
     static String deriveSourceTables(String sparqlText) {
         Set<String> tables = new LinkedHashSet<>();
@@ -384,6 +395,13 @@ public class SparqlCacheServiceImpl implements SparqlCacheService {
             Matcher matcher = SOURCE_TABLE_PATTERN.matcher(sparqlText);
             while (matcher.find()) {
                 tables.add(matcher.group(1));
+            }
+            Matcher block = PART_BLOCK_PATTERN.matcher(sparqlText);
+            while (block.find()) {
+                Matcher value = PART_TABLE_PATTERN.matcher(block.group(1));
+                while (value.find()) {
+                    tables.add(value.group(1));
+                }
             }
             if (sparqlText.contains("\"copid\"")) {
                 tables.add("copid");
@@ -509,13 +527,17 @@ public class SparqlCacheServiceImpl implements SparqlCacheService {
             return loadQuery(queryHash);
         } catch (Exception e) {
             long previous = generationByHash.getOrDefault(queryHash, 0L);
-            if (e instanceof PartLoadException partError) {
+            if (e instanceof PartLoadException partError && partError.partCount > 1) {
                 logger.error("SPARQL cache: giving up loading query {} at part {}/{} after {} attempts; "
                                 + "keeping previous generation {}", queryHash, partError.partIndex, partError.partCount,
                         retryMaxAttempts, previous, e.getCause());
-            } else {
+            } else if (e instanceof PartLoadException) {
                 logger.error("SPARQL cache: giving up loading query {} after {} attempts; keeping previous generation {}",
-                        queryHash, retryMaxAttempts, previous, e);
+                        queryHash, retryMaxAttempts, previous, e.getCause());
+            } else {
+                // Only upstream requests are retried; anything else (e.g. saving the rows) fails at once.
+                logger.error("SPARQL cache: failed loading query {} (not retried); keeping previous generation {}",
+                        queryHash, previous, e);
             }
             recordError(queryHash, e);
             return false;
@@ -574,7 +596,7 @@ public class SparqlCacheServiceImpl implements SparqlCacheService {
 
     /**
      * Runs one part, retrying with exponential backoff. After the last attempt the last exception is
-     * rethrown, wrapped in a {@link PartLoadException} naming the part when the query has several.
+     * rethrown wrapped in a {@link PartLoadException}, which names the part when the query has several.
      */
     ResultSetRewindable executePartWithRetry(String queryHash, String sparqlText, int partIndex, int partCount) {
         int attempt = 1;
@@ -584,7 +606,7 @@ public class SparqlCacheServiceImpl implements SparqlCacheService {
                 return executePart(sparqlText);
             } catch (RuntimeException e) {
                 if (attempt >= retryMaxAttempts) {
-                    throw partCount > 1 ? new PartLoadException(partIndex, partCount, e) : e;
+                    throw new PartLoadException(partIndex, partCount, e);
                 }
                 logger.warn("SPARQL cache: attempt {}/{} failed for query {} part {}/{}, retrying in {} ms",
                         attempt, retryMaxAttempts, queryHash, partIndex, partCount, backoffMs, e);
@@ -610,13 +632,16 @@ public class SparqlCacheServiceImpl implements SparqlCacheService {
         }
     }
 
-    /** A part of a partitioned load exhausted its attempts; its message is prefixed {@code part i/n: }. */
+    /**
+     * An upstream request exhausted its attempts. With several parts its message is prefixed
+     * {@code part i/n: }; with one it is just the cause, as the lastError of an unpartitioned query.
+     */
     static final class PartLoadException extends RuntimeException {
         final int partIndex;
         final int partCount;
 
         PartLoadException(int partIndex, int partCount, RuntimeException cause) {
-            super("part " + partIndex + "/" + partCount + ": " + cause, cause);
+            super(partCount > 1 ? "part " + partIndex + "/" + partCount + ": " + cause : String.valueOf(cause), cause);
             this.partIndex = partIndex;
             this.partCount = partCount;
         }

@@ -122,6 +122,23 @@ class SparqlCacheServiceImplTest {
     }
 
     @Test
+    void nonUpstreamFailureIsNotRetried() {
+        AtomicInteger calls = new AtomicInteger();
+        CachedQueryRowRepository rowRepository = mock(CachedQueryRowRepository.class);
+        when(rowRepository.saveAll(any())).thenThrow(new RuntimeException("simulated H2 failure"));
+        CachedQuery cq = query(UNPARTITIONED, "label");
+        SparqlCacheServiceImpl service = serviceFor(cq, rowRepository, text -> {
+            calls.incrementAndGet();
+            return rewindable(EMPTY_RESULT);
+        });
+        service.retryMaxAttempts = 5;
+
+        assertFalse(service.loadQueryWithRetry("hash1"));
+        assertEquals(1, calls.get());
+        assertEquals("java.lang.RuntimeException: simulated H2 failure", cq.getLastError());
+    }
+
+    @Test
     void succeedsOnFirstAttemptWithoutRetrying() {
         AtomicInteger calls = new AtomicInteger();
         SparqlCacheServiceImpl service = serviceFor(query(UNPARTITIONED, "label"),
@@ -491,13 +508,32 @@ class SparqlCacheServiceImplTest {
     }
 
     @Test
-    void globalQueryDerivesAllEightTables() {
-        StringBuilder query = new StringBuilder("SELECT * WHERE {");
-        for (String table : List.of("bibid", "bioid", "geoid", "insid", "libid", "manid", "subid", "texid")) {
-            query.append(" FILTER regex(?p, '(.*) ").append(table).append(" ')");
-        }
+    void globalQueryDerivesAllEightTablesFromItsPartBlock() {
+        // Shape of frontend/service/query.templates.js globalSearchQuery: tables only in VALUES ?part.
+        String global = """
+                SELECT ?item ?pbid ?lang ?label ?aliases ?desc
+                WHERE {
+                  VALUES ?part { " bibid " " bioid " " geoid " " insid " " libid " " manid " " subid " " texid " }
+                  ?item wdt:P476 ?pbid .
+                  FILTER (CONTAINS(?pbid, ?part))
+                }
+                """;
         assertEquals(" bibid bioid geoid insid libid manid subid texid ",
-                SparqlCacheServiceImpl.deriveSourceTables(query.toString()));
+                SparqlCacheServiceImpl.deriveSourceTables(global));
+    }
+
+    @Test
+    void partValuesWithoutPaddingAreNotTables() {
+        // Shape of the texid simple_search template: parts split by database, table from the regex.
+        String texid = """
+                SELECT ?item ?label ?db WHERE {
+                  ?item wdt:P476 ?pbid .
+                  FILTER regex(?pbid, '(.*) texid ') .
+                  VALUES ?part { "BETA " "BITECA " "BITAGAP " }
+                  FILTER(STRSTARTS(?pbid, ?part)) .
+                }
+                """;
+        assertEquals(" texid ", SparqlCacheServiceImpl.deriveSourceTables(texid));
     }
 
     @Test
@@ -530,6 +566,24 @@ class SparqlCacheServiceImplTest {
         assertEquals(" texid ", old.getSourceTables());
         verify(queryRepository).save(old);
         verify(queryRepository, never()).save(current);
+    }
+
+    @Test
+    void initRederivesBlankSourceTablesAndSavesOnlyWhenTheyChange() {
+        CachedQueryRepository queryRepository = mock(CachedQueryRepository.class);
+        CachedQuery partitioned = new CachedQuery("global", "VALUES ?part { \" bibid \" \" texid \" }", "label", null,
+                Instant.now(), false, false, false);
+        partitioned.setSourceTables("");
+        CachedQuery tableless = new CachedQuery("plain", "SELECT ?label WHERE { ?item wdt:P2 ?label }", "label", null,
+                Instant.now(), false, false, false);
+        tableless.setSourceTables("");
+        when(queryRepository.findAll()).thenReturn(List.of(partitioned, tableless));
+
+        new SparqlCacheServiceImpl(queryRepository, null).init();
+
+        assertEquals(" bibid texid ", partitioned.getSourceTables());
+        verify(queryRepository).save(partitioned);
+        verify(queryRepository, never()).save(tableless);
     }
 
     @Test
