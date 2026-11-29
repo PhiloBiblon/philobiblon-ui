@@ -115,7 +115,8 @@ ORIG/CARTAS selection returned zero subject options.
 ### Loading, refresh and eviction
 
 - **Loads** execute with a forced HTTP/1.1 client, a 15-minute timeout and exponential
-  backoff retries (`search.index.retry.*`). Results swap in under a new *generation*;
+  backoff retries (`search.index.retry.*`), applied to each upstream part on its own
+  (see [Partitioned loads](#partitioned-loads); an unpartitioned query is one part). Results swap in under a new *generation*;
   on failure or an empty re-load the previous generation keeps serving. A successful load
   clears the query's `dirty` flag; a failed or empty one leaves it set, so the query is
   retried the next night.
@@ -143,6 +144,46 @@ ORIG/CARTAS selection returned zero subject options.
   Cross-table `?bg` and `owl:sameAs` dependencies are only covered by the weekly full refresh.
 - **Startup**: no full refresh (the H2 file persists); only orphan-row cleanup and
   resuming queries that never completed a load.
+
+### Partitioned loads
+
+FactGrid's Blazegraph kills any query after ~60 s, and the heaviest cached queries sit at
+that limit when run whole (the global search took ~58 s, texid simple search ~34 s with
+frequent retries). A query can therefore declare the **parts** the loader sends upstream
+one by one, with a reserved `VALUES ?part { … }` block:
+
+```sparql
+SELECT ?item ?pbid ?lang ?label ?aliases ?desc
+WHERE {
+  VALUES ?part { " bibid " " bioid " … " texid " }
+  ?item wdt:P476 ?pbid .
+  FILTER (CONTAINS(?pbid, ?part))
+  …
+}
+```
+
+- The block must be an element of the **top-level group** of the `WHERE` clause, have
+  **2 or more rows** and `?part` as its **only** variable, and `?part` must **not be
+  projected** (it would enter the pivot key). Anything else — no block, a block nested in an
+  `OPTIONAL`/`UNION`/subquery, extra variables, a single row, a projected `?part` — loads the
+  query whole, with its text sent upstream unchanged.
+- `SparqlQueryPartitioner` parses the query with Jena, replaces the block with a one-row
+  block per value and serializes each part again: equivalent but not byte-identical, and
+  carrying Blazegraph's built-in prefixes explicitly. The cache key (hash of the original
+  text), `/api/search` and `/api/sparql` are unaffected.
+- Parts run **sequentially** (only one request of ours upstream at a time, as before) and
+  each is **retried on its own** with the usual backoff. Every part is read fully into memory
+  before it is pivoted, and all parts feed one row builder, so an item whose bindings span
+  parts still becomes one pivoted row.
+- The generation stays **atomic**: if one part exhausts its retries, the parts already
+  fetched are discarded, nothing is saved, the previous generation keeps serving, `dirty`
+  stays set, and `lastError` (plus the ERROR log) names the failed part (`part 3/8: …`).
+- Currently partitioned: the global search (one part per table) and texid simple search
+  (one part per database: `BETA `/`BITECA `/`BITAGAP `).
+- Why not other splits: a **trailing** `VALUES` clause (after the `WHERE`) makes Blazegraph
+  return an empty result, hence the block inside the group; `LIMIT`/`OFFSET` paging costs
+  everything before each page (`OFFSET 740000` took 46 s) and the `ORDER BY` it needs to be
+  stable times out.
 
 ### Configuration
 
