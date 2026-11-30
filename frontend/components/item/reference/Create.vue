@@ -125,6 +125,7 @@ import { computed, reactive, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '~/stores/auth'
 import { WikibaseService } from '~/service/wikibase.service'
+import { isEmptyValue } from '~/service/item-forms/emptyValue.js'
 
 const props = defineProps({
   claim: { type: Object, required: true },
@@ -175,7 +176,7 @@ watch(references, (val) => {
 
 function hasReferenceValue (reference) {
   const propertyId = reference.property?.id || reference.property
-  return !!propertyId && reference.datavalue?.value !== undefined && reference.datavalue?.value !== null
+  return !!propertyId && !isEmptyValue(reference.datavalue?.value)
 }
 
 function allowCreateReference (reference) {

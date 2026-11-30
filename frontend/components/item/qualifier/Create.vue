@@ -101,6 +101,7 @@ import { computed, reactive, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '~/stores/auth'
 import { WikibaseService } from '~/service/wikibase.service'
+import { isEmptyValue } from '~/service/item-forms/emptyValue.js'
 
 const props = defineProps({
   claim: { type: Object, default: null },
@@ -149,7 +150,7 @@ watch(qualifiers, (val) => {
 
 function allowCreateQualifier (qualifier) {
   const propertyId = qualifier.property?.id || qualifier.property
-  return props.claim && !props.forCreate && propertyId && qualifier.datavalue?.value !== undefined && qualifier.datavalue?.value !== null
+  return props.claim && !props.forCreate && propertyId && !isEmptyValue(qualifier.datavalue?.value)
 }
 
 function onNewValue (event, qualifier) {
