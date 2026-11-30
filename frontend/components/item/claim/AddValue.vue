@@ -107,6 +107,7 @@
 import { onMounted, reactive } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '~/stores/auth'
+import { isBlankMonolingual } from '~/service/item-forms/emptyValue.js'
 
 const props = defineProps({
   item: { type: Object, default: null },
@@ -144,11 +145,8 @@ onMounted(() => {
 // Entities are stored by id; a monolingual value without text (language picked first)
 // counts as empty, so it neither enables save nor reaches wikibase-edit.
 function normalizeValue (value) {
-  if (value && typeof value === 'object') {
-    if ('id' in value) return value.id ?? null
-    if ('text' in value && !String(value.text ?? '').trim()) return null
-  }
-  return value
+  if (value && typeof value === 'object' && 'id' in value) return value.id ?? null
+  return isBlankMonolingual(value) ? null : value
 }
 
 function addClaim () {

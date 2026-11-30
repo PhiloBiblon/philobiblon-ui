@@ -100,6 +100,7 @@ import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '~/stores/auth'
 import { applyClaimOverride, applyExtraClaimsOnSave, getDefaultDescription, planDefaultClaims } from '~/service/item-forms/engine.js'
+import { isEmptyValue } from '~/service/item-forms/emptyValue.js'
 
 const BIBLIOGRAPHY_LOCALE_MAP = { BETA: 'es', BITECA: 'ca', BITAGAP: 'pt' }
 
@@ -346,7 +347,7 @@ function generateClaimsData (data) {
 
   const formatReferences = (references) => (references || [])
     .map(r => ({ propertyId: r.property?.id ?? r.property, value: extractValue(r) }))
-    .filter(r => r.propertyId && r.value != null && r.value !== '')
+    .filter(r => r.propertyId && !isEmptyValue(r.value))
     .map(r => ({ [r.propertyId]: r.value }))
 
   const createClaim = (val, qualifiers = {}, references = []) => ({
@@ -380,7 +381,7 @@ function cleanClaims (claimsToClean) {
 
     for (const claim of claimArray) {
       const value = claim?.value
-      if (value == null || value === '') {
+      if (isEmptyValue(value)) {
         continue
       }
 
@@ -390,7 +391,7 @@ function cleanClaims (claimsToClean) {
           continue
         }
         const values = (Array.isArray(qualVals) ? qualVals : [qualVals])
-          .filter(v => v != null && v !== 'null' && v !== '')
+          .filter(v => !isEmptyValue(v))
         if (values.length) {
           cleanedQualifiers[qualKey] = values
         }
@@ -398,7 +399,7 @@ function cleanClaims (claimsToClean) {
 
       const cleanedReferences = (claim.references || []).filter((refObj) => {
         const [k, v] = Object.entries(refObj)[0] || []
-        return k && k !== 'null' && v != null && v !== 'null' && v !== ''
+        return k && k !== 'null' && !isEmptyValue(v)
       })
 
       cleanedClaimArray.push({
