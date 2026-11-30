@@ -196,10 +196,7 @@ function getCreateDisabledReason () {
     return t('messages.error.inputs.language_mismatch')
   }
 
-  if (!label.value) {
-    return t('messages.error.inputs.label')
-  }
-
+  // While the claims load, the label is empty too: report the load, not the label.
   if (!initialClaimsLoaded.value) {
     return t('messages.error.inputs.initial_claims')
   }
@@ -207,8 +204,20 @@ function getCreateDisabledReason () {
   // Required-field derivation, the "at least one of" bibid name group, the
   // manid P843-on-edition conditional, and the global P799 date-completeness
   // rule all live in service/item-forms/ now (#527) -- every table is
-  // registered there.
-  return itemForm.validateRequired(props.table, initialClaims.value)
+  // registered there. It runs before the label check: the label is generated
+  // from the required fields, so a missing field also leaves the label empty,
+  // and the reason must name the field, not the label (#614).
+  const missingField = itemForm.validateRequired(props.table, initialClaims.value)
+  if (missingField) {
+    return missingField
+  }
+
+  // Fallback: the user cleared the label, or an async label is still being built.
+  if (!label.value) {
+    return t('messages.error.inputs.label')
+  }
+
+  return null
 }
 
 async function loadInitialClaims () {
