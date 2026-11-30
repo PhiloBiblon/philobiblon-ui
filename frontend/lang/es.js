@@ -578,7 +578,7 @@ export default {
     create: {
       button: {
         text: 'Crear elemento',
-        enabled: 'Crea un elemento nevo'
+        enabled: 'Crea un elemento nuevo'
       },
       calculating_new_pbid: 'Calculando nuevo PhiloBiblon ID ..'
     },
