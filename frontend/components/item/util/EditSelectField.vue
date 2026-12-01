@@ -9,7 +9,7 @@
     required
     variant="underlined"
     density="compact"
-    :no-data-text="noDataText({ search, loading: props.loading })"
+    :no-data-text="props.errorText || noDataText({ search, loading: props.loading })"
     v-bind="$attrs"
     @blur="blur"
     @focus="focus"
@@ -92,7 +92,9 @@ const props = defineProps({
   delete: { type: Function, default: null },
   mode: { type: String, default: 'edit' },
   // The parent is fetching options for the typed text.
-  loading: { type: Boolean, default: false }
+  loading: { type: Boolean, default: false },
+  // Shown as the dropdown's no-data text instead of the usual one (e.g. the options query failed).
+  errorText: { type: String, default: null }
 })
 
 const emit = defineEmits(['on-blur', 'new-value', 'input', 'update-options'])

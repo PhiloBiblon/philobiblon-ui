@@ -1,5 +1,6 @@
 export default {
   common: {
+    retry: 'Torna-ho a provar',
     label: 'Etiqueta',
     property: 'Propietat',
     properties: 'Propietats',
@@ -693,6 +694,7 @@ export default {
   },
   messages: {
     error: {
+      sparql_failed: "No s'han pogut carregar les dades de FactGrid. Torna-ho a provar.",
       something_went_wrong: 'Alguna cosa ha fallat!',
       wikibase_slow: 'Wikibase està sobrecarregat. Torna-ho a provar en uns moments.',
       wikibase_unreachable: 'No s\'ha pogut connectar amb Wikibase. Torna-ho a provar.',

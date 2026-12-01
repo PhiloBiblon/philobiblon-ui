@@ -13,6 +13,7 @@
         :delete="deleteValue"
         :mode="mode"
         :custom-filter="matchesEntitySearch"
+        :error-text="optionsError ? t('messages.error.sparql_failed') : null"
         @on-blur="emit('on-blur', $event)"
         @new-value="emit('new-value', $event)"
       />
@@ -53,7 +54,7 @@ const props = defineProps({
 const emit = defineEmits(['on-blur', 'new-value'])
 
 const { $wikibase } = useNuxtApp()
-const { locale } = useI18n()
+const { locale, t } = useI18n()
 const config = useRuntimeConfig().public
 const authStore = useAuthStore()
 const breadcrumbStore = useBreadcrumbStore()
@@ -62,6 +63,7 @@ const DEBOUNCE_MS = 300
 
 const selectedOption = ref(null)
 const options = ref([])
+const optionsError = ref(false)
 const propertyAutocomplete = ref({})
 const loading = ref(true)
 const searching = ref(false)
@@ -207,9 +209,13 @@ function setOptionsAutocomplete () {
     const fullSparqlQuery = buildFullQuery(autocomplete.query)
     return $wikibase.runSparqlQuery(fullSparqlQuery, true)
       // Autocomplete options are a best-effort enhancement: the SPARQL endpoint can
-      // fail transiently (e.g. read-after-write lag right after creating an item),
-      // and that must not surface an alarming error toast. Degrade to no options.
-      .catch((error) => { console.error(error); return [] })
+      // fail transiently (e.g. read-after-write lag right after creating an item, see #393),
+      // so no error toast: the failure is shown in the dropdown's no-data text instead.
+      .catch((error) => {
+        console.error(error)
+        optionsError.value = true
+        return []
+      })
       .then((results) => {
         Object.values(results).forEach((result) => {
           // A row missing the ?item binding (e.g. an incomplete SPARQL result for

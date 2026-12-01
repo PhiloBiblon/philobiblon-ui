@@ -1,5 +1,6 @@
 export default {
   common: {
+    retry: 'Retry',
     label: 'Label',
     property: 'Property',
     properties: 'Properties',
@@ -695,6 +696,7 @@ export default {
   },
   messages: {
     error: {
+      sparql_failed: 'Could not load the data from FactGrid. Please try again.',
       something_went_wrong: 'Something went wrong!',
       wikibase_slow: 'Wikibase is under heavy load. Please try again in a few moments.',
       wikibase_unreachable: 'Could not connect to Wikibase. Please try again.',

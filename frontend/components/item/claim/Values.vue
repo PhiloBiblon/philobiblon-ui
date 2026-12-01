@@ -177,7 +177,11 @@ async function loadP12SortData () {
       ${$wikibase.$query.generateLangFilters(locale.value)}
     }`
   )
-  const results = await $wikibase.runSparqlQuery(query, true).catch(() => [])
+  const results = await $wikibase.runSparqlQuery(query, true).catch((error) => {
+    // Sorting is cosmetic: on failure the values are shown unsorted.
+    console.warn('P49 sort data could not be loaded', error)
+    return []
+  })
   const dates = {}
   const labels = {}
   for (const row of results) {
