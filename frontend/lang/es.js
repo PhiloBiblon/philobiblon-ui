@@ -1,5 +1,6 @@
 export default {
   common: {
+    retry: 'Reintentar',
     label: 'Etiqueta',
     property: 'Propiedad',
     properties: 'Propiedades',
@@ -693,6 +694,7 @@ export default {
   },
   messages: {
     error: {
+      sparql_failed: 'No se han podido cargar los datos de FactGrid. Inténtalo de nuevo.',
       something_went_wrong: 'Algo salió mal!',
       wikibase_slow: 'Wikibase está sobrecargado. Por favor, inténtalo de nuevo en unos momentos.',
       wikibase_unreachable: 'No se ha podido conectar con Wikibase. Por favor, inténtalo de nuevo.',

@@ -721,9 +721,6 @@ export class WikibaseService {
         }
         return simplifiedResults
       })
-      .catch((error) => {
-        throw error
-      })
   }
 
   /**
@@ -809,22 +806,14 @@ export class WikibaseService {
     return await this.runSparqlQuery(
       this.$query.getRelatedItems(pbid, refTables, currentPage, resultsPerPage),
       true
-    ).then((results) => {
-      return results
-    }).catch(() => {
-      return []
-    })
+    )
   }
 
   async getTableLastItem (database, table) {
     return await this.runSparqlQuery(
       this.$query.getTableLastItem(database, table),
       true
-    ).then((results) => {
-      return results
-    }).catch(() => {
-      return []
-    })
+    )
   }
 
   joinUrl (baseUrl, path) {

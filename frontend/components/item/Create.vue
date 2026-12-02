@@ -53,8 +53,16 @@
             </v-form>
           </v-col>
         </v-row>
-        <v-alert v-if="!initialClaimsLoaded" type="info">
+        <v-alert v-if="!initialClaimsLoaded && !initialClaimsError" type="info">
           {{ t('item.create.calculating_new_pbid') }}
+        </v-alert>
+        <v-alert v-if="initialClaimsError" type="error">
+          {{ t('messages.error.sparql_failed') }}
+          <template #append>
+            <v-btn variant="outlined" @click="loadInitialClaims()">
+              {{ t('common.retry') }}
+            </v-btn>
+          </template>
         </v-alert>
         <item-claim-create
           v-if="initialClaimsLoaded"
@@ -123,6 +131,7 @@ const previousPathCookie = useCookie('previous-path', { path: '/', maxAge: 5 * 6
 
 const label = ref('')
 const initialClaimsLoaded = ref(false)
+const initialClaimsError = ref(false)
 const initialClaims = ref([])
 const claims = ref([])
 const description = ref('')
@@ -221,13 +230,24 @@ function getCreateDisabledReason () {
 }
 
 async function loadInitialClaims () {
+  initialClaimsError.value = false
+  let res
   try {
-    const res = await $wikibase.getTableLastItem(props.database, props.table)
-    if (res?.length && res[0]) {
-      await getDefaultClaims(res[0].item_number)
-      await setDefaultDescription()
-      initialClaimsLoaded.value = true
-    }
+    res = await $wikibase.getTableLastItem(props.database, props.table)
+  } catch (error) {
+    console.error(error)
+    initialClaimsError.value = true
+    return
+  }
+  // No last item means the new PBID cannot be computed: the form stays blocked, same as a failed query.
+  if (!res?.length || !res[0]) {
+    initialClaimsError.value = true
+    return
+  }
+  try {
+    await getDefaultClaims(res[0].item_number)
+    await setDefaultDescription()
+    initialClaimsLoaded.value = true
   } catch (error) {
     notifyError(error)
   }
