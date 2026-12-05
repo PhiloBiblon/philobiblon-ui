@@ -281,3 +281,80 @@ export function globalSearchQuery (sparqlQueryPrefix) {
 
 /** searchVars for globalSearchQuery: matches by label, alias, pbid and Q-number, like the old quick search. */
 export const GLOBAL_SEARCH_VARS = 'label,aliases,pbid,item'
+
+/**
+ * Condition matching the items of one related table (refTable) that point to the item pbid,
+ * through a direct claim or a statement qualifier. Binds ?item and ?item_pbid.
+ */
+export function refTableCondition (pbid, refTable) {
+  const commonCondition = `
+          ?item wdt:P476 ?item_pbid .
+          FILTER regex(?item_pbid, '(.*) ${refTable.refTable} ') .`
+  const properties = Array.isArray(refTable.property) ? refTable.property : [refTable.property]
+  if (refTable.qualifier) {
+    const statementCondition = properties.length > 1
+      ? `VALUES ?ref_prop { ${properties.map(p => `p:${p}`).join(' ')} }
+          ?item ?ref_prop ?related_prop .`
+      : `?item p:${properties[0]} ?related_prop .`
+    return `
+          ${commonCondition}
+          ${statementCondition}
+          ?related_prop pq:${refTable.qualifier} wd:${pbid} .
+        `
+  } else {
+    const directCondition = properties.length > 1
+      ? `VALUES ?ref_prop { ${properties.map(p => `wdt:${p}`).join(' ')} }
+          ?item ?ref_prop wd:${pbid} .`
+      : `?item wdt:${properties[0]} wd:${pbid} .`
+    return `
+          ${commonCondition}
+          ${directCondition}
+        `
+  }
+}
+
+/** UNION of refTableCondition over the refTables of one related-items group. */
+export function refTableConditions (pbid, refTables) {
+  let conditions = ''
+  for (const refTable of refTables) {
+    conditions += `${conditions === '' ? '{' : ' UNION {'}${refTableCondition(pbid, refTable)}}`
+  }
+  return conditions
+}
+
+/**
+ * One query counting the related items of every group of an item page (#616): one UNION
+ * branch per group, tagged with its index in ?group. Returns no row for an empty group.
+ * Without prefixes.
+ */
+export function relatedItemsCountsQuery (pbid, groups) {
+  const branches = groups
+    .map((group, index) => `{
+        ${refTableConditions(pbid, group.refTables)}
+        BIND(${index} AS ?group)
+      }`)
+    .join('\n      UNION\n      ')
+  return `
+      SELECT ?group (COUNT(DISTINCT ?item) AS ?total)
+      WHERE {
+      ${branches}
+      }
+      GROUP BY ?group
+      `
+}
+
+/**
+ * Turns the simplified rows { group, total } of relatedItemsCountsQuery into an array of
+ * groupCount totals indexed by group. Missing or unparsable totals count as 0; rows whose
+ * group is out of range are ignored.
+ */
+export function countsByGroup (rows, groupCount) {
+  const counts = new Array(groupCount).fill(0)
+  for (const row of rows ?? []) {
+    const group = parseInt(String(row?.group), 10)
+    if (Number.isNaN(group) || group < 0 || group >= groupCount) { continue }
+    const total = parseInt(String(row?.total), 10)
+    counts[group] = Number.isNaN(total) ? 0 : total
+  }
+  return counts
+}

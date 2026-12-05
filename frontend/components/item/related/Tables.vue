@@ -1,28 +1,48 @@
 <template>
   <div>
-    <item-related-table
-      v-for="(refs, index) in relatedTables[table]"
-      :key="index"
-      :item-id="itemId"
-      :table="table"
-      :references="refs"
-      @has-related-table="emitHasRelatedTable"
-    />
+    <v-container v-if="countError" class="mt-2">
+      <v-alert type="error" density="compact">
+        {{ t('messages.error.sparql_failed') }}
+        <template #append>
+          <v-btn variant="outlined" size="small" @click="loadCounts()">
+            {{ t('common.retry') }}
+          </v-btn>
+        </template>
+      </v-alert>
+    </v-container>
+    <template v-else-if="counts">
+      <template v-for="(refs, index) in groups" :key="index">
+        <item-related-table
+          v-if="counts[index] > 0"
+          :item-id="itemId"
+          :table="table"
+          :references="refs"
+          :total="counts[index]"
+        />
+      </template>
+    </template>
   </div>
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { onMounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { SUBJECT_PROPERTIES } from '~/service/query.service'
+import { countsByGroup } from '~/service/query.templates'
 
-defineProps({
+const props = defineProps({
   itemId: { type: String, default: null },
   table: { type: String, required: true }
 })
 
 const emit = defineEmits(['has-related-table'])
 
-const hasRelatedTables = ref(false)
+const { $wikibase } = useNuxtApp()
+const { t } = useI18n()
+
+// Totals per group (same order as relatedTables[table]) once loaded, null while loading.
+const counts = ref(null)
+const countError = ref(false)
 
 const relatedTables = {
   manid: [
@@ -396,10 +416,32 @@ const relatedTables = {
   ]
 }
 
-function emitHasRelatedTable (hasRelatedTable) {
-  if (!hasRelatedTables.value && hasRelatedTable) {
-    hasRelatedTables.value = true
+const groups = relatedTables[props.table] ?? []
+
+onMounted(() => {
+  if (props.itemId) {
+    loadCounts()
   }
-  emit('has-related-table', hasRelatedTables.value)
+})
+
+// One count query for every group (#616); only groups with related items fetch their first page.
+// No toast on failure, consistent with the per-table errors: one inline error with Retry instead.
+async function loadCounts () {
+  countError.value = false
+  try {
+    if (groups.length === 0) {
+      counts.value = []
+    } else {
+      const rows = await $wikibase.runSparqlQuery(
+        $wikibase.$query.getRelatedItemsCounts(props.itemId, groups), true
+      )
+      counts.value = countsByGroup(rows, groups.length)
+    }
+  } catch (error) {
+    console.error('Error loading related items counts:', error)
+    counts.value = null
+    countError.value = true
+  }
+  emit('has-related-table', counts.value?.some(c => c > 0) || countError.value)
 }
 </script>

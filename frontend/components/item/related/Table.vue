@@ -15,7 +15,7 @@
     </div>
     <template v-else>
       <div class="text-grey">
-        {{ t(references.label) }} : {{ totalResults }} {{ t('common.items') }}
+        {{ t(references.label) }} : {{ total }} {{ t('common.items') }}
       </div>
       <item-related-ritem
         v-for="(value, index) in items"
@@ -28,9 +28,9 @@
       />
       <div class="text-center">
         <v-pagination
-          v-if="totalResults > resultsPerPage"
+          v-if="total > resultsPerPage"
           v-model="currentPage"
-          :length="Math.ceil(totalResults / resultsPerPage)"
+          :length="Math.ceil(total / resultsPerPage)"
           :total-visible="3"
           density="compact"
           @update:model-value="changePage"
@@ -47,48 +47,34 @@ import { useI18n } from 'vue-i18n'
 const props = defineProps({
   itemId: { type: String, default: null },
   table: { type: String, required: true },
-  references: { type: Object, default: null }
+  references: { type: Object, default: null },
+  total: { type: Number, required: true }
 })
-
-const emit = defineEmits(['has-related-table'])
 
 const { $wikibase } = useNuxtApp()
 const { t } = useI18n()
 
 const items = ref([])
 const currentPage = ref(1)
-const totalResults = ref(0)
 const loadError = ref(false)
 const resultsPerPage = props.references?.resultsPerPage ?? 10
 
 onMounted(async () => {
   if (props.itemId) {
     await load()
-    emit('has-related-table', items.value.length > 0 || loadError.value)
   }
 })
 
-// Items and count fail together: either query failing marks the whole table as failed. No toast, since an
-// item page runs many of these queries and a SPARQL outage would flood the screen.
+// The total comes from the parent's count query (#616): only the items are fetched here. No toast, since an
+// item page runs several of these queries and a SPARQL outage would flood the screen.
 async function load () {
   loadError.value = false
   try {
-    const [fetchedItems, total] = await Promise.all([fetchItems(), count()])
-    items.value = fetchedItems
-    totalResults.value = total
+    items.value = await fetchItems()
   } catch (error) {
     console.error('Error loading related items:', error)
     loadError.value = true
   }
-}
-
-async function count () {
-  const res = await $wikibase.runSparqlQuery(
-    $wikibase.$query.getRelatedItemsCount(props.itemId, props.references.refTables), true
-  )
-  const raw = res.length === 0 ? null : res[0]
-  const parsed = typeof raw === 'object' ? parseInt(raw?.total ?? '', 10) : parseInt(raw ?? '', 10)
-  return Number.isNaN(parsed) ? 0 : parsed
 }
 
 function fetchItems () {
