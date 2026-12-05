@@ -1462,38 +1462,11 @@ export class QueryService {
   }
 
   getRefTableCondition (pbid, refTable) {
-    const commonCondition = `
-          ?item wdt:P476 ?item_pbid .
-          FILTER regex(?item_pbid, '(.*) ${refTable.refTable} ') .`
-    const properties = Array.isArray(refTable.property) ? refTable.property : [refTable.property]
-    if (refTable.qualifier) {
-      const statementCondition = properties.length > 1
-        ? `VALUES ?ref_prop { ${properties.map(p => `p:${p}`).join(' ')} }
-          ?item ?ref_prop ?related_prop .`
-        : `?item p:${properties[0]} ?related_prop .`
-      return `
-          ${commonCondition}
-          ${statementCondition}
-          ?related_prop pq:${refTable.qualifier} wd:${pbid} .
-        `
-    } else {
-      const directCondition = properties.length > 1
-        ? `VALUES ?ref_prop { ${properties.map(p => `wdt:${p}`).join(' ')} }
-          ?item ?ref_prop wd:${pbid} .`
-        : `?item wdt:${properties[0]} wd:${pbid} .`
-      return `
-          ${commonCondition}
-          ${directCondition}
-        `
-    }
+    return templates.refTableCondition(pbid, refTable)
   }
 
   getRefTableConditions (pbid, refTables) {
-    let conditions = ''
-    for (const refTable of refTables) {
-      conditions += `${conditions === '' ? '{' : ' UNION {'}${this.getRefTableCondition(pbid, refTable)}}`
-    }
-    return conditions
+    return templates.refTableConditions(pbid, refTables)
   }
 
   getRelatedItems (pbid, refTables, currentPage, resultsPerPage) {
@@ -1512,17 +1485,9 @@ export class QueryService {
     return this.addPrefixes(query)
   }
 
-  getRelatedItemsCount (pbid, refTables) {
-    const query =
-      `
-      SELECT (COUNT(DISTINCT ?item) AS ?total)
-      WHERE {
-        ${this.getRefTableConditions(pbid, refTables)}
-        BIND(REPLACE(?item_pbid, ".* ([0-9]+)$", "$1") AS ?item_number)
-        BIND(REPLACE(?item_pbid, " \\\\S+$", "") AS ?item_type)
-      }
-      `
-    return this.addPrefixes(query)
+  // One count query for all the related-items groups of an item page (#616).
+  getRelatedItemsCounts (pbid, groups) {
+    return this.addPrefixes(templates.relatedItemsCountsQuery(pbid, groups))
   }
 
   getTableLastItem (database, table) {
