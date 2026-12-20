@@ -18,15 +18,6 @@ yarn lint       # ESLint
 The dev script hardcodes `API_BASE_URL=https://philobiblon.cog.berkeley.edu/ui-local/` as the backend.
 Yarn 4 (Berry) is required — enable it with `corepack enable`.
 
-### Backend (Spring Boot / Java 21)
-
-```bash
-cd backend
-./mvnw spring-boot:run   # Run locally (requires env vars)
-./mvnw test              # Run tests
-./mvnw package           # Build JAR
-```
-
 ### Full stack (Docker)
 
 ```bash
@@ -64,10 +55,6 @@ Both `Ui_SortedProperties` and `Ui_SortedProperties_NewItem` share the same wiki
 
 **Implication for item-creation *semantics*** (which claims are required, the auto-generated label, default claim values, save-time claim injection, aliases): that lives in `frontend/service/item-forms/<table>.js`, one pure-data module per table, driven by a shared engine (`frontend/service/item-forms/engine.js`) — see [`docs/frontend/item-forms.md`](docs/frontend/item-forms.md). `required` is *derived* from the label recipe, never configured separately, so the two can't drift out of sync the way they used to (#527). As with the wiki config above: never add a `props.table === 'x'` conditional to a component for this — extend a table's item-forms module, or the engine's `Source`/module contract if the table needs a genuinely new mechanism.
 
-### Item types
-
-The app handles 8 PhiloBiblon record types, each with a dedicated search page (`pages/search/<type>/query.vue`) and item-view page (`pages/item/[id].vue`): `bibid`, `bioid`, `geoid`, `insid`, `libid`, `manid`, `subid`, `texid`. Item creation uses `pages/item/[table]/create.vue`.
-
 ### Frontend service injection
 
 Services are injected as Nuxt plugins and accessed in `<script setup>` via `useNuxtApp()`:
@@ -99,12 +86,6 @@ Workflows in `.github/workflows/`:
 - **`production.yml`** — triggers on `v*` tag push or manually. Builds both images, pushes with tags `v1.2.3` and `latest`, deploys via SSH to the production server (`docker-compose.ui-fact.yml`).
 - **`staging-deploy-notify.yml`** — after each staging deploy, posts the result on the deployed PR when one is found; see `docs/cicd.md` for the exact cases.
 - **`patufet.yml`** / **`patufet-mention.yml`** — autonomous issue → PR → review → fix → e2e flow ([patufet](https://github.com/jmformenti/patufet)). The labels `ready-to-implement` (issue) and `warning` / `fail` (PR) **start agents that push code**, and `pass` (PR) starts a read-only e2e run of the PR's frontend against the staging backend: never add them unless that is the intent. `ready-to-implement` is added only by a human, after approving a plan made with `/plan-issue <n>`. See `docs/cicd.md`.
-
-GHCR image names:
-```
-ghcr.io/philobiblon/philobiblon-ui-backend
-ghcr.io/philobiblon/philobiblon-ui-frontend
-```
 
 GitHub Environments (`staging` / `production`) hold the secrets and variables — see `docs/cicd.md` for the full list.
 
