@@ -5,6 +5,7 @@ import { OAuthService } from '~/service/oauth.service'
 import { useAuthStore } from '~/stores/auth'
 import { useItemCacheStore } from '~/stores/itemCache'
 import { useQueryCacheStore } from '~/stores/queryCache'
+import { createPropertyCache } from '~/service/property-cache'
 
 // Wikibase rejects string/monolingualtext/url/external-id values with leading or trailing
 // whitespace ("White space found at the beginning/end of the value."). Rather than surfacing
@@ -92,6 +93,11 @@ export class WikibaseService {
 
   static BIBLIOGRAPHIES = new Set(['BETA', 'BITECA', 'BITAGAP'])
 
+  // Languages requested for every entity: the five UI languages plus `de`, FactGrid's main
+  // language, so getValueByLang's "first available" fallback keeps working for FactGrid-native
+  // entities. Locale-independent, so entity URLs (and their cache keys) are shared across locales.
+  static ENTITY_LANGUAGES = ['ca', 'de', 'en', 'es', 'gl', 'pt']
+
   constructor ({ config, $notification }) {
     this.$config = config
     // Wikibase reads go through the backend proxy: FactGrid's reputation check
@@ -108,6 +114,21 @@ export class WikibaseService {
     this.$oauth = new OAuthService({ config })
     this.$notification = $notification
     this.cachedSearchEndpoint = this.joinUrl(config.apiBaseUrl, 'api/search')
+    // Property entities are cached for the whole session, outside the query cache
+    this.propertyCache = createPropertyCache(ids => this.fetchEntitiesUncached(ids))
+  }
+
+  async fetchEntitiesUncached (ids) {
+    const url = this.wbk.getEntities({
+      ids,
+      languages: WikibaseService.ENTITY_LANGUAGES
+    })
+    const response = await fetch(url)
+    if (response.status < 200 || response.status > 299) {
+      throw new Error(response.statusText)
+    }
+    const data = await response.json()
+    return data.entities
   }
 
   /**
@@ -373,10 +394,14 @@ export class WikibaseService {
     }
   }
 
+  // `lang` is kept for callers; the requested languages are WikibaseService.ENTITY_LANGUAGES
   getEntity (id, lang, bypassCache = false) {
+    if (!bypassCache && this.isPropertyId(id)) {
+      return this.propertyCache.get(id)
+    }
     const url = this.wbk.getEntities({
       ids: [id],
-      language: [lang, 'en']
+      languages: WikibaseService.ENTITY_LANGUAGES
     })
     return this.wbFetcher(url, bypassCache)
       .then((data) => {
@@ -408,15 +433,30 @@ export class WikibaseService {
     throw lastError ?? new Error(`Entity ${id} not available after ${attempts} attempts`)
   }
 
-  getEntities (ids, lang) {
-    const url = this.wbk.getEntities({
-      ids,
-      language: [lang, 'en']
-    })
-    return this.wbFetcher(url)
-      .then((data) => {
-        return data.entities
-      })
+  // `lang` is kept for callers; the requested languages are WikibaseService.ENTITY_LANGUAGES
+  async getEntities (ids, lang) {
+    const propertyIds = ids.filter(id => this.isPropertyId(id))
+    const otherIds = ids.filter(id => !this.isPropertyId(id))
+    const [properties, others] = await Promise.all([
+      propertyIds.length ? this.propertyCache.getMany(propertyIds) : {},
+      otherIds.length
+        ? this.wbFetcher(this.wbk.getEntities({
+          ids: otherIds,
+          languages: WikibaseService.ENTITY_LANGUAGES
+        })).then(data => data.entities)
+        : {}
+    ])
+    return { ...others, ...properties }
+  }
+
+  // Loads the given properties into the session cache in batches; never rejects.
+  // Duplicates and non-property ids are ignored.
+  prefetchProperties (ids) {
+    return this.propertyCache.prefetch(ids.filter(id => this.isPropertyId(id)))
+  }
+
+  isPropertyId (id) {
+    return typeof id === 'string' && id.startsWith('P')
   }
 
   getEntityLabel (table, id, lang) {

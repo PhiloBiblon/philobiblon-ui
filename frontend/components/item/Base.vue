@@ -128,10 +128,27 @@ async function getEntity () {
     description.value = await $wikibase.getValueByLang(entity.descriptions, locale.value)
     setBreadCrumb(props.database, props.table, entity)
     showItem.value = true
+    // Load every property the page needs in batches, so the per-claim lookups hit the cache
+    await $wikibase.prefetchProperties(collectPropertyIds(entity.claims))
     handleClaims(entity)
   } catch (err) {
     notifyError(err)
   }
+}
+
+// Claim keys, qualifier keys and reference snak keys of every statement
+function collectPropertyIds (claims) {
+  const ids = new Set()
+  for (const [property, statements] of Object.entries(claims ?? {})) {
+    ids.add(property)
+    for (const statement of statements) {
+      Object.keys(statement.qualifiers ?? {}).forEach(id => ids.add(id))
+      for (const reference of statement.references ?? []) {
+        Object.keys(reference.snaks ?? {}).forEach(id => ids.add(id))
+      }
+    }
+  }
+  return [...ids]
 }
 
 async function handleClaims (entity) {
