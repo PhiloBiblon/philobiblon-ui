@@ -26,8 +26,8 @@ mkdir -p "$state_dir"
 # 1. The staging backend and, through it, FactGrid answer
 code=$(curl -s -o /dev/null -w '%{http_code}' "$backend_url/api/config" || true)
 [ "$code" = "200" ] || { echo "Staging backend $backend_url/api/config answered ${code:-nothing}"; exit 1; }
-siteinfo=$(curl -s "$backend_url/w/api.php?action=query&meta=siteinfo&format=json" || true)
-if ! grep -q '"sitename"' <<<"$siteinfo"; then
+siteinfo=$(curl -s "$backend_url/w/api.php?action=wbgetentities&ids=P2&props=info&format=json" || true)
+if ! grep -q '"entities"' <<<"$siteinfo"; then
   echo "FactGrid is not reachable through the staging backend. First bytes of the answer:"
   head -c 500 <<<"$siteinfo"; echo
   exit 1

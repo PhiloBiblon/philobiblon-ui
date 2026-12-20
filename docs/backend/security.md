@@ -222,25 +222,22 @@ Direct calls from frontend to Wikibase fail because:
 
 ### Proxy Implementation
 
+Only the API endpoint is proxied, and only with `GET` or `POST`: other paths under `/w/` answer `404`, other methods `405`.
+
 ```java
-@PostMapping("/**")
-public String proxy(
-    HttpServletRequest request,
-    @RequestBody String body
-) {
-    return oauthService.redirect(request, body);
-}
+@RequestMapping(value = "/w/api.php", method = {RequestMethod.GET, RequestMethod.POST})
+String redirectToWikibase(HttpServletRequest request, @RequestBody(required = false) String body);
 ```
 
 **`redirect` method**:
 
 ```java
 public String redirect(HttpServletRequest request, String body) {
-    // 1. Build OAuth request
+    // 1. Session token, or null for an allowed anonymous request (checked before anything is sent upstream)
+    OAuth1AccessToken accessToken = checkAccess(request);
+
+    // 2. Build OAuth request
     OAuthRequest oAuthRequest = buildOAuthRequest(request, body);
-    
-    // 2. Get access token from Authorization header
-    OAuth1AccessToken accessToken = getAccessTokenFromRequest(request);
     
     // 3. Sign request
     if (accessToken != null) {
@@ -314,7 +311,7 @@ private OAuth1AccessToken getAccessTokenFromRequest(
         }
     }
     
-    // GET requests don't need auth
+    // Anonymous GET: allowed only for the reads below
     if (request.getMethod().equals("GET")) {
         return null;
     }
@@ -322,6 +319,18 @@ private OAuth1AccessToken getAccessTokenFromRequest(
     throw new WikibaseException("Session expired");
 }
 ```
+
+### Anonymous requests
+
+Requests without a session are forwarded only for the read actions the UI uses (`WikiProxyPolicy`):
+
+| Action | Used for |
+|---|---|
+| `wbgetentities` | Item and property reads, and the lookups `wikibase-edit` makes before an edit |
+| `wbsearchentities` | Entity search |
+| `parse` | The wikitext of a wiki page (`page` + `prop=wikitext`, no `text`): UI config pages, welcome/help pages, item talk pages |
+
+Anything else (another action, a repeated `action` parameter, or an anonymous `HEAD`) answers `403` with a MediaWiki-style error, `{"error": {"code": "action-not-allowed", ...}}`. Requests with a valid session pass with any action. An unknown token, or an anonymous `POST`, answers `session-expired`.
 
 ### Request Signing
 
