@@ -14,4 +14,10 @@ public class WikibaseExceptionHandler {
         WikibaseError wikibaseError = new WikibaseError(ex.getCode(), ex.getMessage());
         return new ResponseEntity<>(wikibaseError, HttpStatus.INTERNAL_SERVER_ERROR);
     }
+
+    @ExceptionHandler({WikiProxyActionNotAllowedException.class})
+    public ResponseEntity<Object> handleNotAllowed(WikiProxyActionNotAllowedException ex, WebRequest request) {
+        WikibaseError wikibaseError = new WikibaseError(ex.getCode(), ex.getMessage());
+        return new ResponseEntity<>(wikibaseError, HttpStatus.FORBIDDEN);
+    }
 }

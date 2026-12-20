@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 public interface ProxyController {
 
-    @RequestMapping("/w/**")
+    // Only the API endpoint: other wiki paths are not proxied (404).
+    @RequestMapping("/w/api.php")
     String redirectToWikibase(HttpServletRequest request, @RequestBody(required = false) String body);
 }

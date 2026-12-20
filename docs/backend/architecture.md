@@ -182,13 +182,11 @@ Each proxied query logs one INFO line with the outcome, the upstream time and th
 
 #### ProxyController
 
-Proxies all other Wikibase API requests, signing them with OAuth.
+Proxies Wikibase API requests (`/w/api.php` only), signing them with OAuth when the request carries a session. Without a session, only the read actions the UI uses are forwarded; see [Security](security.md#anonymous-requests).
 
 ```java
-@RequestMapping("/**")
-public String proxy(HttpServletRequest request, @RequestBody String body) {
-    return oauthService.redirect(request, body);
-}
+@RequestMapping("/w/api.php")
+String redirectToWikibase(HttpServletRequest request, @RequestBody(required = false) String body);
 ```
 
 ### Services

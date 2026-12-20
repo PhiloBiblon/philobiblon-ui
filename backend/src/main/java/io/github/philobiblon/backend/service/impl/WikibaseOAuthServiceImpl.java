@@ -10,6 +10,7 @@ import com.github.scribejava.core.model.Verb;
 import com.github.scribejava.core.oauth.OAuth10aService;
 import io.github.philobiblon.backend.error.WikibaseException;
 import io.github.philobiblon.backend.helper.TimedMap;
+import io.github.philobiblon.backend.helper.WikiProxyPolicy;
 import io.github.philobiblon.backend.representation.AccessToken;
 import io.github.philobiblon.backend.representation.RequestToken;
 import io.github.philobiblon.backend.service.WikibaseOAuthService;
@@ -37,7 +38,8 @@ public class WikibaseOAuthServiceImpl implements WikibaseOAuthService {
     private final Pattern PATTERN_PARAMS = Pattern.compile("([^=&]*)=([^&]*)");
 
     private final TimedMap<String, OAuth1RequestToken> requestTokens = new TimedMap<>(5, TimeUnit.MINUTES);
-    private final TimedMap<String, OAuth1AccessToken> accessTokens = new TimedMap<>(60, TimeUnit.MINUTES, true);
+    // Package-private so tests can register a session without the OAuth handshake.
+    final TimedMap<String, OAuth1AccessToken> accessTokens = new TimedMap<>(60, TimeUnit.MINUTES, true);
 
     private final OAuth10aService service;
     private final String wikibaseApiUrl;
@@ -103,8 +105,8 @@ public class WikibaseOAuthServiceImpl implements WikibaseOAuthService {
 
     @Override
     public String redirect(HttpServletRequest request, String body) {
+        OAuth1AccessToken accessToken = checkAccess(request);
         OAuthRequest oAuthRequest = buildOAuthRequest(request, body);
-        OAuth1AccessToken accessToken = getAccessTokenFromRequest(request);
         if (accessToken != null) {
             service.signRequest(accessToken, oAuthRequest);
         }
@@ -114,6 +116,19 @@ public class WikibaseOAuthServiceImpl implements WikibaseOAuthService {
         } catch (IOException | InterruptedException | ExecutionException e) {
             throw new RuntimeException(e);
         }
+    }
+
+    /**
+     * The session's access token, or null for an anonymous request the policy allows. Throws
+     * session-expired for an unknown token or an anonymous write, and action-not-allowed for an
+     * anonymous request outside {@link WikiProxyPolicy}. Runs before anything is sent upstream.
+     */
+    OAuth1AccessToken checkAccess(HttpServletRequest request) {
+        OAuth1AccessToken accessToken = getAccessTokenFromRequest(request);
+        if (accessToken == null) {
+            WikiProxyPolicy.checkAnonymous(request.getMethod(), request.getParameterMap());
+        }
+        return accessToken;
     }
 
     private OAuthRequest buildOAuthRequest(HttpServletRequest request, String body) {

@@ -29,7 +29,7 @@ flowchart LR
 
 All traffic from the browser passes through an **nginx reverse proxy** running inside Docker Compose. nginx routes requests matching `/(api|w|./w)/` to the backend, and everything else to the frontend (static SPA files). This means the browser always talks to a single origin, avoiding CORS issues. The `/w/` and `./w/` patterns cover Wikibase API and OAuth paths that the backend proxies.
 
-**Item reads** (fetching Wikibase entities, UI config wiki pages) and **item writes** (edits) both go through the backend `/w/**` proxy, never directly from the browser to Wikibase. Writes are signed with OAuth 1.0a using a server-side consumer secret that is never exposed to the browser. Routing reads through the backend also avoids FactGrid's reputation check, which redirects some browsers to a `/rep-pow-challenge` page without CORS headers and breaks direct `fetch` calls.
+**Item reads** (fetching Wikibase entities, UI config wiki pages) and **item writes** (edits) both go through the backend `/w/api.php` proxy, never directly from the browser to Wikibase. Writes are signed with OAuth 1.0a using a server-side consumer secret that is never exposed to the browser. Routing reads through the backend also avoids FactGrid's reputation check, which redirects some browsers to a `/rep-pow-challenge` page without CORS headers and breaks direct `fetch` calls.
 
 **SPARQL queries** use a two-level cache: the frontend holds an in-memory Pinia cache (2-min TTL, 100 entries) for repeated queries within the same browser session, and the backend holds a DB-backed result cache (H2: `cached_query` registry + `cached_query_row` materialized rows, refreshed nightly, shared across all users and surviving restarts). Search/autocomplete queries always go through the backend cache; see [backend/caching.md](backend/caching.md). Other queries (result grids, counts, related items) are forwarded by `POST /api/sparql`, a pass-through to the SPARQL endpoint that is not cached on the backend.
 
@@ -54,7 +54,7 @@ graph TB
             ConfigCtrl["ConfigController\n/api/config"]
             OAuthCtrl["OAuthController\n/api/oauth/*"]
             SearchCtrl["SearchController\n/api/search"]
-            ProxyCtrl["ProxyController\n/w/**"]
+            ProxyCtrl["ProxyController\n/w/api.php"]
             SparqlCtrl["SparqlController\n/api/sparql"]
 
             CacheSvc["SparqlCacheService"]
