@@ -128,6 +128,10 @@ export class WikibaseService {
       throw new Error(response.statusText)
     }
     const data = await response.json()
+    // MediaWiki reports most API errors with HTTP 200 and an `error` body
+    if (data.error || !data.entities) {
+      throw new Error(data.error?.info ?? 'wbgetentities returned no entities')
+    }
     return data.entities
   }
 

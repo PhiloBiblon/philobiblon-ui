@@ -85,4 +85,14 @@ describe('createPropertyCache', () => {
     await expect(single).rejects.toThrow('boom')
     await expect(many).rejects.toThrow('boom')
   })
+
+  it('does not cache an id absent from a successful response', async () => {
+    const fetchEntities = vi.fn()
+      .mockResolvedValueOnce({})
+      .mockResolvedValueOnce({ P1: { id: 'P1' } })
+    const cache = createPropertyCache(fetchEntities)
+    await expect(cache.get('P1')).rejects.toThrow('missing')
+    await expect(cache.get('P1')).resolves.toEqual({ id: 'P1' })
+    expect(fetchEntities).toHaveBeenCalledTimes(2)
+  })
 })

@@ -25,7 +25,14 @@ export function createPropertyCache (fetchEntities) {
         .then(
           (entities) => {
             for (const id of chunk) {
-              batch.get(id).resolve(entities?.[id])
+              const entity = entities?.[id]
+              if (entity) {
+                batch.get(id).resolve(entity)
+              } else {
+                // Never cache an absent entity: forget it so a later call retries
+                entries.delete(id)
+                batch.get(id).reject(new Error(`Entity ${id} missing from response`))
+              }
             }
           },
           (error) => {
