@@ -55,6 +55,12 @@ class WikibaseOAuthServiceImplTest {
     }
 
     @Test
+    void anonymousHeadIsNotAllowedInsteadOfFailing() {
+        assertThrows(WikiProxyActionNotAllowedException.class,
+                () -> service.checkAccess(request("HEAD", "action=wbgetentities&ids=P2&format=json")));
+    }
+
+    @Test
     void anonymousPostStillAnswersSessionExpired() {
         MockHttpServletRequest post = request("POST", "action=wbeditentity&format=json");
         WikibaseException e = assertThrows(WikibaseException.class, () -> service.checkAccess(post));

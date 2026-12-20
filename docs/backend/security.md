@@ -222,10 +222,10 @@ Direct calls from frontend to Wikibase fail because:
 
 ### Proxy Implementation
 
-Only the API endpoint is proxied: other paths under `/w/` answer `404`.
+Only the API endpoint is proxied, and only with `GET` or `POST`: other paths under `/w/` answer `404`, other methods `405`.
 
 ```java
-@RequestMapping("/w/api.php")
+@RequestMapping(value = "/w/api.php", method = {RequestMethod.GET, RequestMethod.POST})
 String redirectToWikibase(HttpServletRequest request, @RequestBody(required = false) String body);
 ```
 
@@ -330,7 +330,7 @@ Requests without a session are forwarded only for the read actions the UI uses (
 | `wbsearchentities` | Entity search |
 | `parse` | The wikitext of a wiki page (`page` + `prop=wikitext`, no `text`): UI config pages, welcome/help pages, item talk pages |
 
-Anything else (another action, a repeated `action` parameter, or a non-GET method) answers `403` with a MediaWiki-style error, `{"error": {"code": "action-not-allowed", ...}}`. Requests with a valid session pass with any action. An unknown token answers `session-expired`.
+Anything else (another action, a repeated `action` parameter, or an anonymous `HEAD`) answers `403` with a MediaWiki-style error, `{"error": {"code": "action-not-allowed", ...}}`. Requests with a valid session pass with any action. An unknown token, or an anonymous `POST`, answers `session-expired`.
 
 ### Request Signing
 

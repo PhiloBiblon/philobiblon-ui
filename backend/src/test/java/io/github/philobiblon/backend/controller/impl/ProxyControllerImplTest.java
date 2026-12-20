@@ -14,8 +14,12 @@ import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -60,5 +64,22 @@ class ProxyControllerImplTest {
         mockMvc.perform(get("/w/api.php").param("action", "query").param("list", "recentchanges"))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.error.code").value("action-not-allowed"));
+    }
+
+    @Test
+    void otherMethodsAnswer405WithoutReachingTheService() throws Exception {
+        mockMvc.perform(put("/w/api.php").param("action", "wbgetentities"))
+                .andExpect(status().isMethodNotAllowed());
+        mockMvc.perform(delete("/w/api.php").param("action", "wbgetentities"))
+                .andExpect(status().isMethodNotAllowed());
+        verifyNoInteractions(oauthService);
+    }
+
+    @Test
+    void plainOptionsIsAnsweredBySpringWithoutReachingTheService() throws Exception {
+        mockMvc.perform(options("/w/api.php"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Allow", org.hamcrest.Matchers.containsString("POST")));
+        verifyNoInteractions(oauthService);
     }
 }

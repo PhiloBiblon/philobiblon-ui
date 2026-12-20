@@ -169,6 +169,11 @@ public class WikibaseOAuthServiceImpl implements WikibaseOAuthService {
         };
     }
 
+    /** GET, or HEAD (which Spring routes to GET handlers): left to the policy instead of failing with 500. */
+    private static boolean isReadMethod(HttpServletRequest request) {
+        return "GET".equals(request.getMethod()) || "HEAD".equals(request.getMethod());
+    }
+
     private OAuth1AccessToken getAccessTokenFromRequest(HttpServletRequest request) {
         String authHeader = request.getHeader("authorization");
         if (authHeader != null) {
@@ -181,7 +186,8 @@ public class WikibaseOAuthServiceImpl implements WikibaseOAuthService {
                 }
                 return accessToken;
             }
-        } else if (getVerbFromRequest(request) == Verb.GET) {
+        } else if (isReadMethod(request)) {
+            // Anonymous read: WikiProxyPolicy decides whether it is forwarded.
             return null;
         }
         throw new WikibaseException("session-expired", "Session expired.");
