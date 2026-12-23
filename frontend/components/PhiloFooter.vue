@@ -3,7 +3,7 @@
     <v-row density="comfortable">
       <v-col cols="12" sm="3" class="text-center" align-self="center">
         <span class="text-black text-h4">Philo</span>
-        <a class="footer_a blog-link" target="_blank" href="https://update.lib.berkeley.edu/Topics/philobiblon/">
+        <a class="footer_a blog-link" target="_blank" href="https://philoblog.hypotheses.org/">
           <span class="font-weight-light text-h4">BLOG</span>
         </a>
       </v-col>
