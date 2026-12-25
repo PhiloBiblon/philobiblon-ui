@@ -137,6 +137,7 @@ import { computed, reactive, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '~/stores/auth'
 import { WikibaseService } from '~/service/wikibase.service'
+import { isCompleteValue } from '~/service/item-forms/emptyValue.js'
 
 const props = defineProps({
   item: { type: Object, default: null },
@@ -208,11 +209,9 @@ function canCreate (index) {
   const c = claims[index]
   const v = c?.value?.datavalue?.value
 
-  const validSnak = s =>
-    s?.property && s?.value &&
-    (typeof s.value === 'string' ? s.value.trim() : Object.values(s.value).every(vv => vv != null && vv !== ''))
+  const validSnak = s => s?.property && isCompleteValue(s?.value)
 
-  return !!(c?.property && v && (typeof v !== 'object' || Object.values(v).every(val => val != null && val !== '')) &&
+  return !!(c?.property && isCompleteValue(v) &&
     c.qualifiers?.every(validSnak) &&
     c.references?.every(validSnak))
 }
