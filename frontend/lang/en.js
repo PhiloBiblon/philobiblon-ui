@@ -1,5 +1,6 @@
 export default {
   common: {
+    open_original_image: 'Open original image',
     retry: 'Retry',
     label: 'Label',
     property: 'Property',

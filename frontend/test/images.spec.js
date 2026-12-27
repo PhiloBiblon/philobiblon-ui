@@ -56,7 +56,7 @@ describe('parseImageInfo', () => {
   })
 
   it('works without responsiveUrls', () => {
-    const { responsiveUrls, ...rest } = imageinfo
+    const { responsiveUrls: _responsiveUrls, ...rest } = imageinfo
     const info = parseImageInfo({ query: { pages: { '-1': { imageinfo: [rest] } } } }, 'x.png')
     expect(info.thumbUrl2x).toBeUndefined()
     expect(info.thumbUrl).toBe(imageinfo.thumburl)

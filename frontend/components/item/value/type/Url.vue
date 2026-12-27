@@ -1,16 +1,13 @@
 <template>
   <div>
     <template v-if="!isUserLogged">
-      <a
+      <item-util-image-preview
         v-if="isImage"
+        :src="imageLink"
         :href="imageLink"
-        target="_blank"
-      >
-        <v-img
-          width="300"
-          :src="imageLink"
-        />
-      </a>
+        :alt="imageLink"
+        :metadata="imageMetadata"
+      />
       <a
         v-if="isImage === false"
         :href="valueToView.value"
@@ -41,6 +38,7 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '~/stores/auth'
+import { formatImageMetadata } from '~/service/images'
 
 defineOptions({ inheritAttrs: false })
 
@@ -54,20 +52,23 @@ const props = defineProps({
 
 const emit = defineEmits(['on-blur', 'new-value'])
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const authStore = useAuthStore()
 
 const isImage = ref(false)
 const imageLink = ref(null)
+const imageSize = ref(null)
+const imageMetadata = computed(() => formatImageMetadata(imageSize.value ?? {}, locale.value))
 const valueToView_ = reactive({ ...props.valueToView })
 const isUserLogged = computed(() => authStore.isLogged)
 
 onMounted(() => {
-  isImageUrl(props.valueToView.value).then((result) => {
-    isImage.value = result
-    if (result) {
+  isImageUrl(props.valueToView.value).then(({ isImage: loaded, width, height }) => {
+    if (loaded) {
       imageLink.value = props.valueToView.value
+      imageSize.value = { width, height }
     }
+    isImage.value = loaded
   })
 })
 
@@ -117,11 +118,12 @@ function isEmailAddress (str) {
   return emailRegex.test(str)
 }
 
+// Whether the URL loads as an image, with its natural size when it does.
 function isImageUrl (url) {
   return new Promise((resolve) => {
     const img = new Image()
-    img.onload = () => resolve(true)
-    img.onerror = () => resolve(false)
+    img.onload = () => resolve({ isImage: true, width: img.naturalWidth, height: img.naturalHeight })
+    img.onerror = () => resolve({ isImage: false })
     img.src = url
   })
 }
