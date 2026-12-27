@@ -13,6 +13,7 @@
     </template>
     <div v-else class="d-flex align-center">
       <item-util-edit-text-field
+        :label="label"
         :value="editText"
         :save="editValue"
         :delete="deleteValue"
@@ -48,6 +49,7 @@ import { coordinatesToText, formatCoordinates, getMapUrl, parseCoordinates } fro
 defineOptions({ inheritAttrs: false })
 
 const props = defineProps({
+  label: { type: String, default: null },
   valueToView: { type: Object, default: null },
   type: { type: String, required: true },
   save: { type: Function, default: null },
