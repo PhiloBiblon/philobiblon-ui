@@ -201,7 +201,8 @@ async function appendTemplateClaims (existingClaims) {
           datatype: entityProperty.datatype,
           datavalue: { value: defaultValue }
         },
-        qualifiers: []
+        qualifiers: [],
+        references: []
       })
     }
   } catch (err) {

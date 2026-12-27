@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isBlankMonolingual, isEmptyValue } from '~/service/item-forms/emptyValue.js'
+import { isBlankMonolingual, isCompleteValue, isEmptyValue } from '~/service/item-forms/emptyValue.js'
 
 describe('isBlankMonolingual', () => {
   it('is true for a monolingual value with a language and no text', () => {
@@ -30,4 +30,38 @@ describe('isEmptyValue', () => {
     'treats %j as a value', (value) => {
       expect(isEmptyValue(value)).toBe(false)
     })
+})
+
+describe('isCompleteValue', () => {
+  const time = { time: '+2020-00-00T00:00:00Z', timezone: 0, before: 0, after: 0, precision: 9, calendarmodel: 'http://www.wikidata.org/entity/Q1985727' }
+  const quantity = { amount: '+1', unit: '1' }
+
+  it.each([
+    { id: 'Q1', label: 'x', pbid: null },
+    { id: 'Q1', label: 'x', pbid: 'BETA bioid 1' },
+    { id: 'Q1', repository: '' },
+    { id: 'Q1' },
+    'x',
+    time,
+    quantity,
+    { text: 'Hola', language: 'es' }
+  ])('treats %j as complete', (value) => {
+    expect(isCompleteValue(value)).toBe(true)
+  })
+
+  it.each([
+    null,
+    undefined,
+    '',
+    '   ',
+    { id: null, label: 'x' },
+    { id: '' },
+    { ...time, time: null },
+    { ...quantity, unit: null },
+    { text: '  ', language: 'es' },
+    { text: 'Hola', language: '' },
+    { text: 'Hola', language: null }
+  ])('treats %j as not complete', (value) => {
+    expect(isCompleteValue(value)).toBe(false)
+  })
 })
