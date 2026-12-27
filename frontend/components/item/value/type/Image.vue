@@ -1,14 +1,28 @@
 <template>
   <div>
-    <div v-if="!isUserLogged">
-      <a :href="valueToView.descriptionurl" target="_blank">
-        <v-img width="300" :src="valueToView.url" />
+    <template v-if="!isUserLogged">
+      <item-util-image-preview
+        v-if="valueToView.thumbUrl"
+        :src="valueToView.thumbUrl"
+        :srcset="srcset"
+        :href="imageLink"
+        :alt="valueToView.fileName"
+        :metadata="metadata"
+        :source-url="valueToView.descriptionurl"
+      />
+      <a
+        v-else-if="valueToView.fileName"
+        :href="valueToView.descriptionurl"
+        target="_blank"
+        rel="noopener"
+      >
+        {{ valueToView.fileName }}
       </a>
-    </div>
+    </template>
     <item-util-edit-text-field
       v-else
-      :key="consolidatedUrl"
-      :value="consolidatedUrl"
+      :key="valueToView.fileName"
+      :value="valueToView.fileName"
       :save="editValue"
       :delete="deleteValue"
       :mode="mode"
@@ -19,8 +33,10 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '~/stores/auth'
+import { formatImageMetadata, getImageLink } from '~/service/images'
 
 defineOptions({ inheritAttrs: false })
 
@@ -33,15 +49,14 @@ const props = defineProps({
 
 const emit = defineEmits(['on-blur', 'new-value'])
 
+const { locale } = useI18n()
 const { notifyError } = useNotifyError()
 const authStore = useAuthStore()
 
-const consolidatedUrl = ref(null)
 const isUserLogged = computed(() => authStore.isLogged)
-
-onMounted(() => {
-  consolidatedUrl.value = getFileNameFromURL(props.valueToView.url)
-})
+const imageLink = computed(() => getImageLink(props.valueToView))
+const srcset = computed(() => props.valueToView.thumbUrl2x ? `${props.valueToView.thumbUrl2x} 2x` : '')
+const metadata = computed(() => formatImageMetadata(props.valueToView, locale.value))
 
 function editValue (newValue, oldValue) {
   return props.save(getWikiBaseImageValue(newValue, oldValue))
@@ -56,10 +71,6 @@ function getWikiBaseImageValue (newValue, oldValue) {
     validation: { valid: true },
     values: { newValue, oldValue }
   }
-}
-
-function getFileNameFromURL (url) {
-  return url.substring(url.lastIndexOf('/') + 1)
 }
 
 function deleteValue () {
