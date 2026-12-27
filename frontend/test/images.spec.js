@@ -25,6 +25,10 @@ describe('getImageInfoUrl', () => {
     expect(new URL(url).searchParams.get('titles')).toBe('File:A b&c $&.jpg')
   })
 
+  it('asks Commons, not a Wikipedia that may have another file with the same name', () => {
+    expect(new URL(getImageInfoUrl('x.jpg')).origin).toBe('https://commons.wikimedia.org')
+  })
+
   it('requests a thumbnail of at most 300×400 and the size and mime', () => {
     const params = new URL(getImageInfoUrl('x.jpg')).searchParams
     expect(params.get('iiprop')).toBe('url|size|mime')

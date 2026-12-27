@@ -3,7 +3,8 @@
 export const IMAGE_MAX_WIDTH = 300
 export const IMAGE_MAX_HEIGHT = 400
 
-const IMAGE_INFO_ENDPOINT = 'https://en.wikipedia.org/w/api.php'
+// Commons itself: a Wikipedia would answer with its own local file when it has one of the same name.
+const IMAGE_INFO_ENDPOINT = 'https://commons.wikimedia.org/w/api.php'
 const COMMONS_FILE_PAGE = 'https://commons.wikimedia.org/wiki/File:'
 
 // imageinfo request for a file, with a thumbnail scaled to fit IMAGE_MAX_WIDTH × IMAGE_MAX_HEIGHT.
@@ -18,8 +19,8 @@ export function getCommonsFilePageUrl (fileName) {
   return COMMONS_FILE_PAGE + encodeURIComponent(fileName.replace(/ /g, '_'))
 }
 
-// Image value from an imageinfo response. The file page id is -1 for files only on Commons and
-// positive for files on the queried wiki, so the first page is taken whatever its id.
+// Image value from an imageinfo response. The file page id is positive for existing files and -1
+// for missing ones, so the first page is taken whatever its id.
 export function parseImageInfo (data, fileName) {
   const pages = data?.query?.pages
   const page = pages ? Object.values(pages)[0] : null
