@@ -6,6 +6,7 @@ import { useAuthStore } from '~/stores/auth'
 import { useItemCacheStore } from '~/stores/itemCache'
 import { useQueryCacheStore } from '~/stores/queryCache'
 import { createPropertyCache } from '~/service/property-cache'
+import { getImageInfoUrl, parseImageInfo } from '~/service/images'
 
 // Wikibase rejects string/monolingualtext/url/external-id values with leading or trailing
 // whitespace ("White space found at the beginning/end of the value."). Rather than surfacing
@@ -81,9 +82,6 @@ export class WikibaseService {
   static PROPERTY_NOTES = 'P817'
   static BIBLIOGRAPHY_MAP = { BETA: 'Q254471', BITECA: 'Q256810', BITAGAP: 'Q256809' }
   static ITEM_PHILOBIBLON_PROPERTIES = 'Q394229'
-  static COMMONS_WIKIMEDIA_URL_ENDPOINT =
-    'https://en.wikipedia.org/w/api.php?action=query&titles=File:$file&prop=imageinfo&iiprop=url&format=json&origin=*'
-
   static PBID_PATTERN = /(?<group>.*) (?<tableid>.*) (?<num>\d+)/
   static QITEM_PATTERN = /^Q\d+$/
   static PITEM_PATTERN = /^P\d+$/
@@ -632,20 +630,15 @@ export class WikibaseService {
       }
     } else if (datatype === 'commonsMedia') {
       if (datavalue) {
-        return fetch(this.constructor.COMMONS_WIKIMEDIA_URL_ENDPOINT.replace('$file', datavalue))
+        return fetch(getImageInfoUrl(datavalue))
           .then(response => response.json())
-          .then((data) => {
-            const imageinfo = data.query.pages[-1].imageinfo[0]
-            return {
-              descriptionurl: imageinfo.descriptionurl,
-              url: imageinfo.url,
-              type: 'image'
-            }
-          })
+          .catch(() => null)
+          .then(data => parseImageInfo(data, datavalue))
       } else {
         return {
           descriptionurl: '',
           url: '',
+          fileName: '',
           type: 'image'
         }
       }
