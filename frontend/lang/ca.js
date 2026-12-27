@@ -31,7 +31,8 @@ export default {
     create: 'Crear',
     items: 'elements',
     sort_ascending: 'Ascendent',
-    sort_descending: 'Descendent'
+    sort_descending: 'Descendent',
+    view_on_map: 'Mostra al mapa'
   },
   menu: {
     item: {
@@ -574,7 +575,8 @@ export default {
       invalid_id: 'Identificador invàlid.',
       not_found: 'No trobat.',
       load_after_create_failed: "L'ítem s'ha creat correctament, però hi ha hagut un problema en carregar-lo. Prova de refrescar en uns segons.",
-      invalid_url: 'Si us plau, ompliu un URL vàlid!'
+      invalid_url: 'Si us plau, ompliu un URL vàlid!',
+      invalid_coordinates: 'Si us plau, ompliu unes coordenades vàlides en graus decimals, p. ex. 41.3874, 2.1686'
     },
     create: {
       button: {

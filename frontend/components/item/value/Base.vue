@@ -21,6 +21,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '~/stores/auth'
 import TypeText from '~/components/item/value/type/Text.vue'
+import TypeCoordinate from '~/components/item/value/type/Coordinate.vue'
 import TypeEntity from '~/components/item/value/type/Entity.vue'
 import TypeExternalId from '~/components/item/value/type/ExternalId.vue'
 import TypeImage from '~/components/item/value/type/Image.vue'
@@ -32,6 +33,7 @@ import TypeUrl from '~/components/item/value/type/Url.vue'
 const typeComponentMap = {
   'text': TypeText,
   'entity': TypeEntity,
+  'globe-coordinate': TypeCoordinate,
   'external-id': TypeExternalId,
   'image': TypeImage,
   'quantity': TypeQuantity,

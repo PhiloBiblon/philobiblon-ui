@@ -32,7 +32,8 @@ export default {
     create: 'Criar',
     items: 'unid',
     sort_ascending: 'Ascendente',
-    sort_descending: 'Descendente'
+    sort_descending: 'Descendente',
+    view_on_map: 'Ver no mapa'
   },
   menu: {
     item: {
@@ -574,7 +575,8 @@ export default {
       invalid_id: 'Identificador non válido.',
       not_found: 'Non atopado.',
       load_after_create_failed: 'O item foi criado com sucesso, mas houve um problema ao carregá-lo. Tente atualizar em alguns segundos.',
-      invalid_url: 'Por favor preencha um URL válido!'
+      invalid_url: 'Por favor preencha um URL válido!',
+      invalid_coordinates: 'Por favor preencha coordenadas válidas em graus decimais, p. ex. 41.3874, 2.1686'
     },
     create: {
       button: {
