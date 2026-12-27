@@ -31,7 +31,8 @@ export default {
     create: 'Create',
     items: 'items',
     sort_ascending: 'Ascending',
-    sort_descending: 'Descending'
+    sort_descending: 'Descending',
+    view_on_map: 'View on map'
   },
   menu: {
     item: {
@@ -576,7 +577,8 @@ export default {
       invalid_id: 'Invalid identifier.',
       not_found: 'Not found.',
       load_after_create_failed: 'Item created successfully, but there was a problem loading it. Try refreshing in a few seconds.',
-      invalid_url: 'Please fill a valid URL!'
+      invalid_url: 'Please fill a valid URL!',
+      invalid_coordinates: 'Please fill valid coordinates in decimal degrees, e.g. 41.3874, 2.1686'
     },
     create: {
       button: {
