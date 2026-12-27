@@ -212,8 +212,8 @@ function canCreate (index) {
   const validSnak = s => s?.property && isCompleteValue(s?.value)
 
   return !!(c?.property && isCompleteValue(v) &&
-    c.qualifiers?.every(validSnak) &&
-    c.references?.every(validSnak))
+    (c.qualifiers ?? []).every(validSnak) &&
+    (c.references ?? []).every(validSnak))
 }
 
 function addNewClaim () {
