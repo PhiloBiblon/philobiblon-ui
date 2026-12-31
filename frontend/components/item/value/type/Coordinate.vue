@@ -1,14 +1,12 @@
 <template>
   <div>
-    <template v-if="!isUserLogged">
+    <template v-if="!isEditing">
       <a
         v-if="mapUrl"
         :href="mapUrl"
         target="_blank"
         rel="noopener"
-      >
-        {{ formattedValue }}
-      </a>
+      >{{ formattedValue }}</a>
       <span v-else>{{ formattedValue }}</span>
     </template>
     <div v-else class="d-flex align-center">
@@ -21,21 +19,14 @@
         @new-value="emit('new-value', parse($event))"
         @on-blur="emit('on-blur', parse($event))"
       />
-      <v-tooltip v-if="mapUrl" location="top">
-        <template #activator="{ props: tooltipProps }">
-          <a
-            v-bind="tooltipProps"
-            :href="mapUrl"
-            :aria-label="t('common.view_on_map')"
-            target="_blank"
-            rel="noopener"
-            class="ml-1 text-decoration-none"
-          >
-            <v-icon color="#616161" size="22">mdi-map-marker</v-icon>
-          </a>
-        </template>
-        <span>{{ t('common.view_on_map') }}</span>
-      </v-tooltip>
+      <item-util-action-button
+        v-if="mapUrl"
+        icon="mdi-map-marker-outline"
+        :label="t('common.view_on_map')"
+        :href="mapUrl"
+        target="_blank"
+        rel="noopener"
+      />
     </div>
   </div>
 </template>
@@ -43,7 +34,6 @@
 <script setup>
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useAuthStore } from '~/stores/auth'
 import { coordinatesToText, formatCoordinates, getMapUrl, parseCoordinates } from '~/service/coordinates'
 
 defineOptions({ inheritAttrs: false })
@@ -60,12 +50,11 @@ const props = defineProps({
 const emit = defineEmits(['on-blur', 'new-value'])
 
 const { t } = useI18n()
-const authStore = useAuthStore()
 
 // Full stored datavalue: qualifier updates match every field of the old value.
 const storedValue = ref(props.valueToView?.value ?? null)
 
-const isUserLogged = computed(() => authStore.isLogged)
+const isEditing = useItemEditing()
 const formattedValue = computed(() => formatCoordinates(storedValue.value))
 const editText = computed(() => coordinatesToText(storedValue.value))
 const mapUrl = computed(() => getMapUrl(storedValue.value))

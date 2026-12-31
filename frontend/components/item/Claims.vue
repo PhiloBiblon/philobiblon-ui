@@ -1,31 +1,33 @@
 <template>
   <div>
-    <item-claim-base
-      v-for="(claim, index) in claims"
-      :key="`c-${claim.property}-${index}-${claim.values.length}`"
-      :table="table"
-      :item="item"
-      :claim="claim"
-      @delete-claim="deleteClaim"
-      @create-claim="addValueToClaim"
-    />
-    <item-claim-create v-if="isUserLogged" :item="item" :table="table" :initial-claims="templateClaims" @update-claims="updateClaims" />
+    <dl>
+      <item-claim-base
+        v-for="claim in claims"
+        :id="anchors ? `statement-${claim.property}` : undefined"
+        :key="claim.property"
+        :table="table"
+        :item="item"
+        :claim="claim"
+        @delete-claim="deleteClaim"
+        @create-claim="addValueToClaim"
+      />
+    </dl>
+    <item-claim-create v-if="isEditing" :item="item" :table="table" :initial-claims="templateClaims" @update-claims="updateClaims" />
   </div>
 </template>
 
 <script setup>
-import { computed } from 'vue'
-import { useAuthStore } from '~/stores/auth'
-
 const props = defineProps({
   table: { type: String, required: true },
   item: { type: Object, default: null },
   claims: { type: Array, default: null },
-  templateClaims: { type: Array, default: null }
+  templateClaims: { type: Array, default: null },
+  // Gives each statement the id that the page index links to: only for the record of the page,
+  // since the previews of the related items repeat the same properties.
+  anchors: { type: Boolean, default: false }
 })
 
-const authStore = useAuthStore()
-const isUserLogged = computed(() => authStore.isLogged)
+const isEditing = useItemEditing()
 
 function deleteClaim (data) {
   const claims = props.claims

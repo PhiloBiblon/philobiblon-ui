@@ -1,97 +1,101 @@
 <template>
   <div v-if="claim">
-    <v-row v-if="isSortable" justify="end" density="comfortable" class="sort-toolbar">
-      <v-col class="text-right text-caption" cols="auto">
-        <span>{{ t('search.results.sort_by') }}</span>
-      </v-col>
-      <v-col cols="auto" class="sort-select-field">
-        <v-select
-          v-model="sortField"
-          :items="sortFieldItems"
-          item-title="text"
-          item-value="value"
-          class="sort-select"
-          density="compact"
-        />
-      </v-col>
-      <v-col cols="auto">
-        <v-btn
-          :icon="sortIcon"
-          variant="text"
-          density="compact"
-          size="small"
-          class="sort-icon-btn"
-          :aria-label="sortDirectionLabel"
-          @click="sortDescending = !sortDescending"
-        />
-      </v-col>
-    </v-row>
-    <v-data-table
-      :headers="formattedHeaders"
-      :hide-default-header="!headers.length"
-      :items="sortedItems"
-      :items-per-page-options="perPageOptions"
-      :items-per-page-text="`${t('common.properties')} ${t('common.per_page')}`"
-      :hide-default-footer="shouldHideFooter"
-      class="elevation-1"
-    >
-      <template #item="{ item, index }">
-        <tr class="table-row">
-          <td v-for="(header, key) in formattedHeaders" :key="header.key" class="table-cell">
-            <item-value-base
-              v-if="!key"
-              :claim="item"
-              :value="item.mainsnak"
-              type="claim"
-              :in-table="true"
-              :column-width="header.width"
-              @delete-claim="emit('delete-claim', $event)"
-            />
-            <item-qualifier-list
-              v-if="item.qualifiers?.[header.key]"
-              :key="item.qualifiers[header.key].length"
-              :claim="item"
-              :qualifiers="item.qualifiers[header.key]"
-              @delete-qualifier="deleteQualifier($event, index)"
-            />
-          </td>
+    <div v-if="isSortable && claim.values.length > 1" class="sort">
+      <v-select
+        v-model="sortField"
+        class="sort__field"
+        :items="sortFieldItems"
+        item-title="text"
+        item-value="value"
+        density="compact"
+        hide-details
+        :aria-label="t('search.results.sort_by')"
+      />
+      <item-util-action-button :icon="sortIcon" :label="sortDirectionLabel" @click="sortDescending = !sortDescending" />
+    </div>
+
+    <table v-if="isTable" class="values-table">
+      <thead>
+        <tr>
+          <th scope="col"><span class="d-sr-only">{{ t('common.value') }}</span></th>
+          <th v-for="id in qualifierIds" :key="id" scope="col">{{ qualifierLabels[id]?.value }}</th>
         </tr>
-        <tr v-if="isUserLogged" class="table-row-edit">
-          <td :colspan="formattedHeaders.length" class="table-cell-btn-edit">
-            <item-qualifier-create
-              :table="table"
-              :claim="item"
-              @create-qualifier="createQualifier($event, index)"
-            />
-          </td>
-        </tr>
-        <tr v-if="isUserLogged || item.references" class="table-row-edit">
-          <td :colspan="formattedHeaders.length">
-            <item-reference-base :claim="item" :table="table" />
-          </td>
-        </tr>
-      </template>
-    </v-data-table>
+      </thead>
+      <tbody>
+        <template v-for="value in visibleItems" :key="value.id">
+          <tr>
+            <td><item-value-base :claim="value" :value="value.mainsnak" type="claim" /></td>
+            <td v-for="id in qualifierIds" :key="id">
+              <item-qualifier-list v-if="value.qualifiers?.[id]" :claim="value" :qualifiers="value.qualifiers[id]" />
+            </td>
+          </tr>
+          <tr v-if="value.references?.length" class="values-table__references">
+            <td :colspan="qualifierIds.length + 1"><item-reference-base :claim="value" :table="table" /></td>
+          </tr>
+        </template>
+      </tbody>
+    </table>
+
+    <ul v-else :class="['values', { 'values--plain': isPlain }]">
+      <li v-for="value in visibleItems" :key="value.id" class="value">
+        <item-value-base :claim="value" :value="value.mainsnak" :label="label" type="claim" @delete-claim="emit('delete-claim', $event)" />
+        <dl v-if="getQualifierIds(value).length" :class="['qualifiers', { 'qualifiers--editing': isEditing }]">
+          <div v-for="id in getQualifierIds(value)" :key="id" class="qualifier">
+            <dt>{{ qualifierLabels[id]?.value }}</dt>
+            <dd>
+              <item-qualifier-list
+                :key="value.qualifiers[id].length"
+                :claim="value"
+                :qualifiers="value.qualifiers[id]"
+                :label="qualifierLabels[id]?.value"
+                @delete-qualifier="deleteQualifier($event, value)"
+              />
+            </dd>
+          </div>
+        </dl>
+        <div v-if="isEditing || value.references?.length" class="value-tools">
+          <item-qualifier-create v-if="isEditing" :table="table" :claim="value" @create-qualifier="createQualifier($event, value)" />
+          <item-reference-base :claim="value" :table="table" />
+        </div>
+      </li>
+    </ul>
+
+    <div v-if="hiddenCount > 0" class="more">
+      <v-btn v-if="hiddenCount > PAGE_SIZE" variant="outlined" size="small" @click="limit += PAGE_SIZE">
+        {{ t('item.show_more', { count: PAGE_SIZE }) }}
+      </v-btn>
+      <v-btn variant="outlined" size="small" @click="limit = Infinity">
+        {{ t('item.show_all', { count: sortedItems.length }) }}
+      </v-btn>
+    </div>
   </div>
 </template>
 
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useAuthStore } from '~/stores/auth'
+import { useDisplay } from 'vuetify'
+import { isTabular } from '~/service/statement-layout'
 
 const props = defineProps({
   table: { type: String, required: true },
-  claim: { type: Object, default: () => ({ values: [] }) }
+  claim: { type: Object, default: () => ({ values: [] }) },
+  // Name of the property, for the fields that edit its values
+  label: { type: String, default: null }
 })
 
 const emit = defineEmits(['delete-claim'])
 
 const { $wikibase } = useNuxtApp()
 const { t, locale } = useI18n()
-const authStore = useAuthStore()
+const { width } = useDisplay()
 
-const headers = ref([])
+const PAGE_SIZE = 20
+// Narrower windows have no room for the columns of a table.
+const TABLE_MIN_WIDTH = 960
+
+const limit = ref(PAGE_SIZE)
+const qualifierLabels = reactive({})
 const p12Dates = ref({})
 const p12Labels = ref({})
 const sortField = ref('date')
@@ -111,16 +115,7 @@ const sortIcon = computed(() => sortIcons[sortField.value][sortDescending.value 
 
 const sortDirectionLabel = computed(() => sortDescending.value ? t('common.sort_descending') : t('common.sort_ascending'))
 
-const perPageOptions = [
-  { title: '20', value: 20 },
-  { title: '40', value: 40 },
-  { title: '60', value: 60 },
-  { title: '80', value: 80 },
-  { title: '100', value: 100 },
-  { title: t('search.form.common.group_all.label'), value: -1 }
-]
-
-const isUserLogged = computed(() => authStore.isLogged)
+const isEditing = useItemEditing()
 
 const isSortable = computed(() => props.claim?.property === 'P12')
 
@@ -141,29 +136,47 @@ const sortedItems = computed(() => {
   })
 })
 
-const formattedHeaders = computed(() => [
-  { title: '', key: '_value', sortable: false },
-  ...headers.value.map(header => ({
-    title: header.label.value,
-    key: header.property,
-    sortable: false
-  }))
-])
+const visibleItems = computed(() => sortedItems.value.slice(0, limit.value))
+const hiddenCount = computed(() => sortedItems.value.length - visibleItems.value.length)
 
-const shouldHideFooter = computed(() => props.claim?.values?.length <= perPageOptions[0].value)
-
-onMounted(async () => {
-  await getHeaders()
-  if (isSortable.value) {
-    await loadP12SortData()
-  }
+// Every qualifier used by some value, in the order of the wiki configuration.
+const qualifierIds = computed(() => {
+  const ids = [...new Set((props.claim?.values ?? []).flatMap(value => Object.keys(value.qualifiers ?? {})))]
+  const order = props.claim?.qualifiersOrder
+  return order ? ids.sort((a, b) => order.indexOf(a) - order.indexOf(b)) : ids
 })
 
-watch(locale, () => {
+const isTable = computed(() => !isEditing.value && width.value >= TABLE_MIN_WIDTH &&
+  isTabular(props.claim?.values ?? [], qualifierIds.value))
+
+// Nothing but the values: they need no rule between them.
+const isPlain = computed(() => !isEditing.value && qualifierIds.value.length === 0 &&
+  !props.claim?.values?.some(value => value.references?.length))
+
+watch(qualifierIds, loadQualifierLabels, { immediate: true })
+
+watch([locale, () => props.claim?.values?.length], () => {
   if (isSortable.value) {
     loadP12SortData()
   }
+}, { immediate: true })
+
+// A value just added goes last: keep it in view.
+watch(() => props.claim?.values?.length, (count, previousCount) => {
+  if (count > previousCount) {
+    limit.value = Infinity
+  }
 })
+
+async function loadQualifierLabels (ids) {
+  await Promise.all(ids.filter(id => !(id in qualifierLabels)).map(async (id) => {
+    qualifierLabels[id] = await $wikibase.getEntityLabel(props.table, id, locale.value)
+  }))
+}
+
+function getQualifierIds (value) {
+  return qualifierIds.value.filter(id => value.qualifiers?.[id])
+}
 
 async function loadP12SortData () {
   const qIds = (props.claim?.values ?? [])
@@ -196,35 +209,14 @@ async function loadP12SortData () {
   p12Labels.value = labels
 }
 
-async function getHeaders () {
-  const qualifierKeys = new Set()
-  props.claim.values.forEach((item) => {
-    Object.keys(item.qualifiers ?? {}).forEach(key => qualifierKeys.add(key))
-  })
-  const qualifiersKeysOrdered = Array.from(qualifierKeys).sort((a, b) => {
-    return props.claim.qualifiersOrder ? props.claim.qualifiersOrder.indexOf(a) - props.claim.qualifiersOrder.indexOf(b) : -1
-  })
-  const headerPromises = qualifiersKeysOrdered.map(async (property) => {
-    const label = await $wikibase.getEntityLabel(props.table, property, locale.value)
-    return {
-      property,
-      label
-    }
-  })
-  headers.value = await Promise.all(headerPromises)
-}
-
-async function createQualifier (qualifiers, index) {
-  const value = sortedItems.value[index]
+function createQualifier (qualifiers, value) {
   if (!value.qualifiers) {
     value.qualifiers = {}
   }
   value.qualifiers[qualifiers[0].property] = qualifiers
-  await getHeaders()
 }
 
-async function deleteQualifier (qualifier, index) {
-  const value = sortedItems.value[index]
+function deleteQualifier (qualifier, value) {
   const qualifiers = value.qualifiers[qualifier.property]
   const findIndex = qualifiers.findIndex(item => item.hash === qualifier.hash)
   if (findIndex !== -1) {
@@ -234,87 +226,100 @@ async function deleteQualifier (qualifier, index) {
     // eslint-disable-next-line @typescript-eslint/no-dynamic-delete
     delete value.qualifiers[qualifier.property]
   }
-  await getHeaders()
 }
 </script>
 
 <style scoped>
-:deep(table) {
-  table-layout: fixed;
+.sort {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 6px;
 }
 
-:deep(.v-data-table thead th) {
-  background-color: #e0e0e0;
-  color: #424242 !important;
-  font-weight: bold !important;
-  border: none !important;
-  font-size: 11px !important;
-  height: 28px !important;
-  text-align: right !important;
+.sort__field {
+  flex: 0 0 140px;
 }
 
-:deep(.v-data-table-header th:last-child) {
-  border-right: none;
+.values {
+  padding: 0;
+  list-style: none;
 }
 
-.table-row {
-  border: none;
-  background-color: rgb(247, 245, 245);
+.value + .value {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dotted var(--pb-line-strong);
 }
 
-.table-row-edit {
-  border: none;
-  background-color: rgb(247, 245, 245);
+.values--plain .value + .value {
+  margin-top: 4px;
+  padding-top: 0;
+  border-top: 0;
 }
 
-.table-cell {
-  border-bottom: none !important;
-  padding-top: 8px !important;
-  word-wrap: break-word;
-  overflow-wrap: break-word;
-  white-space: normal;
+.qualifiers {
+  margin-top: 2px;
 }
 
-.table-cell-btn-edit {
-  border-top: none !important;
-  border-bottom: none !important;
-  height: 30px !important;
+.qualifier {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
 }
 
-.table-cell:last-child {
-  border-right: none;
+.qualifier dt {
+  color: var(--pb-ink-soft);
 }
 
-.table-row:hover {
-  background-color: #f0f0f0;
+.qualifier dd {
+  flex: 0 1 auto;
+  min-width: 0;
 }
 
-.table-row-edit:hover {
-  background-color: rgb(247, 245, 245) !important;
+.qualifiers--editing .qualifier {
+  display: grid;
+  grid-template-columns: minmax(110px, 170px) minmax(0, 1fr);
+  gap: 0 16px;
+  padding-block: 4px;
 }
 
-:deep(.v-data-table-footer) {
-  background-color: rgb(247, 245, 245);
-  border-top: none;
+.qualifiers--editing dt {
+  padding-top: 5px;
+  line-height: 1.35;
+}
+
+.values-table {
   width: 100%;
-  padding: 8px 16px;
+  border-collapse: collapse;
 }
 
-.sort-toolbar {
-  margin: 0;
+.values-table th,
+.values-table td {
+  padding: 5px 16px 5px 0;
+  text-align: start;
+  vertical-align: top;
+  overflow-wrap: break-word;
 }
 
-.sort-select-field {
-  padding: 4px 0 0 0;
-  width: 90px;
+.values-table th {
+  padding-top: 0;
+  font-weight: 400;
+  color: var(--pb-ink-soft);
 }
 
-:deep(.sort-select .v-field__input),
-:deep(.sort-select .v-label) {
-  font-size: 12px !important;
+.values-table tbody tr:not(.values-table__references) td {
+  border-top: 1px dotted var(--pb-line-strong);
 }
 
-.sort-icon-btn {
-  color: #757575;
+.values-table__references td {
+  padding-top: 0;
+}
+
+.more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
 }
 </style>

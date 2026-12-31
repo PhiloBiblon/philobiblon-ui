@@ -1,8 +1,9 @@
 <template>
-  <div class="reference-value">
+  <div>
     <item-value-base
       :claim="claim"
       :value="value"
+      :label="label"
       type="reference"
       :reference="reference"
       @create-reference="emit('create-reference', $event)"
@@ -15,14 +16,9 @@
 defineProps({
   claim: { type: Object, required: true },
   reference: { type: Object, required: true },
-  value: { type: Object, required: true }
+  value: { type: Object, required: true },
+  label: { type: String, default: null }
 })
 
 const emit = defineEmits(['create-reference', 'delete-reference'])
 </script>
-
-<style scoped>
-.reference-value {
-  font-size: 15px !important;
-}
-</style>

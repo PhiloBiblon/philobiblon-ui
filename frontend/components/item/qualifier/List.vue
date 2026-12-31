@@ -5,6 +5,7 @@
       :key="index + '-' + values.length"
       :claim="claim"
       :value="qualifier"
+      :label="label"
       @delete-qualifier="deleteQualifier($event)"
     />
   </div>
@@ -15,7 +16,8 @@ import { onMounted, ref } from 'vue'
 
 const props = defineProps({
   claim: { type: Object, default: null },
-  qualifiers: { type: Array, default: null }
+  qualifiers: { type: Array, default: null },
+  label: { type: String, default: null }
 })
 
 const emit = defineEmits(['delete-qualifier'])

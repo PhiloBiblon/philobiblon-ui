@@ -7,7 +7,7 @@
     item-title="label"
     return-object
     required
-    variant="underlined"
+    single-line
     density="compact"
     :no-data-text="props.errorText || noDataText({ search, loading: props.loading })"
     v-bind="$attrs"
@@ -18,63 +18,13 @@
   >
     <template #item="{ props: itemProps, item }">
       <v-list-item v-bind="itemProps" :title="item.label">
-        <template v-if="item.description" #subtitle>
-          <span class="item-description">{{ item.description }}</span>
-        </template>
+        <template v-if="item.description" #subtitle>{{ item.description }}</template>
       </v-list-item>
     </template>
     <template #append-inner>
-      <v-btn
-        v-if="isEditable && focussed && props.save"
-        variant="text"
-        icon
-        density="compact"
-        class="action-btn"
-        @click.stop="edit"
-      >
-        <v-tooltip location="top">
-          <template #activator="{ props: btnProps }">
-            <v-icon v-bind="btnProps" color="#616161" size="22">
-              mdi-check
-            </v-icon>
-          </template>
-          <span>{{ t("common.save") }}</span>
-        </v-tooltip>
-      </v-btn>
-      <v-btn
-        v-if="focussed"
-        variant="text"
-        icon
-        density="compact"
-        class="action-btn"
-        @click.stop="restore"
-      >
-        <v-tooltip location="top">
-          <template #activator="{ props: btnProps }">
-            <v-icon v-bind="btnProps" color="#616161" size="22">
-              mdi-close
-            </v-icon>
-          </template>
-          <span>{{ t("common.cancel") }}</span>
-        </v-tooltip>
-      </v-btn>
-      <v-btn
-        v-if="isRemovable && focussed"
-        variant="text"
-        icon
-        density="compact"
-        class="action-btn"
-        @click.stop="deleteValue"
-      >
-        <v-tooltip location="top">
-          <template #activator="{ props: btnProps }">
-            <v-icon v-bind="btnProps" color="#616161" size="22">
-              mdi-trash-can
-            </v-icon>
-          </template>
-          <span>{{ t("common.remove") }}</span>
-        </v-tooltip>
-      </v-btn>
+      <item-util-action-button v-if="isEditable && focussed && props.save" icon="mdi-check" :label="t('common.save')" @click.stop="edit" />
+      <item-util-action-button v-if="focussed" icon="mdi-close" :label="t('common.cancel')" @click.stop="restore" />
+      <item-util-action-button v-if="isRemovable && focussed" icon="mdi-trash-can-outline" :label="t('common.remove')" @click.stop="deleteValue" />
     </template>
   </v-autocomplete>
 </template>
@@ -209,19 +159,7 @@ async function deleteValue () {
 </script>
 
 <style scoped>
-.item-description {
-  font-weight: normal;
-  font-size: 0.8rem;
-  color: #666;
-  margin-top: 2px;
-}
-
 :deep(.v-input__details) {
   display: none;
-}
-
-:deep(.v-field__input) {
-  min-height: 28px !important;
-  padding-bottom: 0 !important;
 }
 </style>

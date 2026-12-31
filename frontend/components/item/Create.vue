@@ -1,105 +1,73 @@
 <template>
-  <div class="all-width">
-    <v-container>
-      <v-row class="back">
-        <a class="link" @click="cancel">
-          <v-tooltip location="right">
-            <template #activator="{ props: tooltipProps }">
-              <v-icon color="primary" size="large" v-bind="tooltipProps">
-                mdi-reply
-              </v-icon>
-            </template>
-            <span>{{ t('item.back') }}</span>
-          </v-tooltip>
-        </a>
-      </v-row>
-      <v-alert
-        v-if="!isUserLogged && initialClaimsLoaded"
-        type="warning"
-        class="mb-4"
-        variant="tonal"
-      >
-        <div class="d-flex align-center justify-space-between flex-wrap ga-2">
-          <span>{{ t('auth.session.expired') }}</span>
-          <v-btn color="primary" variant="flat" @click="loginAgain">
-            {{ t('auth.login.label') }}
-          </v-btn>
-        </div>
-      </v-alert>
-      <template v-if="isUserLogged || initialClaimsLoaded">
-        <v-row>
-          <v-col>
-            <v-form ref="form">
-              <v-text-field
-                v-model="label"
-                type="text"
-                class="text-h4"
-                :label="t('common.label')"
-              />
-              <v-text-field
-                v-model="description"
-                type="text"
-                class="text-subtitle-1"
-                :label="t('item.description')"
-              />
-              <v-text-field
-                v-if="aliasValue"
-                :model-value="aliasValue"
-                type="text"
-                class="text-subtitle-1"
-                :label="t('item.alias')"
-                readonly
-              />
-            </v-form>
-          </v-col>
-        </v-row>
-        <v-alert v-if="!initialClaimsLoaded && !initialClaimsError" type="info">
-          {{ t('item.create.calculating_new_pbid') }}
-        </v-alert>
-        <v-alert v-if="initialClaimsError" type="error">
-          {{ t('messages.error.sparql_failed') }}
-          <template #append>
-            <v-btn variant="outlined" @click="loadInitialClaims()">
-              {{ t('common.retry') }}
-            </v-btn>
-          </template>
-        </v-alert>
-        <item-claim-create
-          v-if="initialClaimsLoaded"
-          :for-create="true"
-          :initial-claims="initialClaims"
-          :table="table"
-          @update-claims="updateClaims"
+  <div class="create">
+    <v-alert
+      v-if="!isUserLogged && initialClaimsLoaded"
+      type="warning"
+      class="mb-4"
+      variant="tonal"
+    >
+      <div class="d-flex align-center justify-space-between flex-wrap ga-2">
+        <span>{{ t('auth.session.expired') }}</span>
+        <v-btn color="primary" variant="flat" @click="loginAgain">
+          {{ t('auth.login.label') }}
+        </v-btn>
+      </div>
+    </v-alert>
+    <template v-if="isUserLogged || initialClaimsLoaded">
+      <v-form ref="form" class="create__main">
+        <v-text-field
+          v-model="label"
+          type="text"
+          class="title-field"
+          variant="outlined"
+          hide-details
+          :label="t('common.label')"
         />
-        <v-row class="mt-2" density="comfortable">
-          <v-spacer />
-          <v-btn
-            class="mt-4 mr-4"
-            elevation="2"
-            @click="cancel"
-          >
-            {{ t('common.cancel') }}
-          </v-btn>
-          <v-tooltip location="bottom">
-            <template #activator="{ props: tooltipProps }">
-              <div v-bind="tooltipProps">
-                <v-btn
-                  class="mt-4"
-                  elevation="2"
-                  :disabled="isCreateDisabled || !isUserLogged"
-                  @click="create"
-                >
-                  {{ t('common.create') }}
-                </v-btn>
-              </div>
-            </template>
-            <span class="text-no-wrap">
-              {{ getCreateDisabledReason() || t('item.create.button.enabled') }}
-            </span>
-          </v-tooltip>
-        </v-row>
-      </template>
-    </v-container>
+        <v-text-field
+          v-model="description"
+          type="text"
+          variant="outlined"
+          hide-details
+          :label="t('item.description')"
+        />
+        <v-text-field
+          v-if="aliasValue"
+          :model-value="aliasValue"
+          type="text"
+          variant="outlined"
+          hide-details
+          :label="t('item.alias')"
+          readonly
+        />
+      </v-form>
+      <v-alert v-if="!initialClaimsLoaded && !initialClaimsError" type="info" variant="tonal">
+        {{ t('item.create.calculating_new_pbid') }}
+      </v-alert>
+      <item-util-load-error v-if="initialClaimsError" @retry="loadInitialClaims" />
+      <item-claim-create
+        v-if="initialClaimsLoaded"
+        :for-create="true"
+        :initial-claims="initialClaims"
+        :table="table"
+        @update-claims="updateClaims"
+      />
+      <!-- Kept in view: the form is long, and the reason that blocks it changes as it is filled -->
+      <div class="create__actions">
+        <span class="create__status" role="status">{{ createDisabledReason }}</span>
+        <v-btn variant="text" size="large" @click="cancel">
+          {{ t('common.cancel') }}
+        </v-btn>
+        <v-btn
+          color="primary"
+          variant="flat"
+          size="large"
+          :disabled="isCreateDisabled || !isUserLogged"
+          @click="create"
+        >
+          {{ t('common.create') }}
+        </v-btn>
+      </div>
+    </template>
   </div>
 </template>
 
@@ -143,7 +111,8 @@ const description = ref('')
 const entityLocale = computed(() => BIBLIOGRAPHY_LOCALE_MAP[props.database] || locale.value)
 
 const isUserLogged = computed(() => authStore.isLogged)
-const isCreateDisabled = computed(() => !!getCreateDisabledReason())
+const createDisabledReason = computed(() => getCreateDisabledReason())
+const isCreateDisabled = computed(() => !!createDisabledReason.value)
 const pbid = computed(() => initialClaims.value.find(
   item => item.property.id === $wikibase.constructor.PROPERTY_PBID
 )?.value)
@@ -550,3 +519,46 @@ async function generateLabelFromClaims () {
 }
 </script>
 
+<style scoped>
+.create {
+  container: record / inline-size;
+}
+
+.create__main {
+  display: grid;
+  gap: 14px;
+  max-width: 860px;
+  padding-block: 8px 24px;
+}
+
+.title-field :deep(.v-field__input) {
+  font-family: var(--v-font-heading);
+  font-size: 1.375rem;
+}
+
+.create__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+  justify-content: flex-end;
+  margin-top: 24px;
+  padding-block: 12px;
+  background: #fff;
+  border-top: 1px solid var(--pb-line-strong);
+}
+
+/* On a phone the reason takes several lines: too much of the screen to keep in view. */
+@media (min-width: 600px) {
+  .create__actions {
+    position: sticky;
+    z-index: 2;
+    bottom: 0;
+  }
+}
+
+.create__status {
+  flex: 1 1 260px;
+  color: var(--pb-ink-soft);
+}
+</style>

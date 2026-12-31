@@ -1,6 +1,6 @@
 <template>
   <div>
-    <template v-if="!isUserLogged">
+    <template v-if="!isEditing">
       <item-util-image-preview
         v-if="valueToView.thumbUrl"
         :src="valueToView.thumbUrl"
@@ -15,13 +15,12 @@
         :href="valueToView.descriptionurl"
         target="_blank"
         rel="noopener"
-      >
-        {{ valueToView.fileName }}
-      </a>
+      >{{ valueToView.fileName }}</a>
     </template>
     <item-util-edit-text-field
       v-else
       :key="valueToView.fileName"
+      :label="label"
       :value="valueToView.fileName"
       :save="editValue"
       :delete="deleteValue"
@@ -35,12 +34,12 @@
 <script setup>
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useAuthStore } from '~/stores/auth'
 import { formatImageMetadata, getImageLink } from '~/service/images'
 
 defineOptions({ inheritAttrs: false })
 
 const props = defineProps({
+  label: { type: String, default: null },
   valueToView: { type: Object, default: null },
   save: { type: Function, default: null },
   delete: { type: Function, default: null },
@@ -51,9 +50,8 @@ const emit = defineEmits(['on-blur', 'new-value'])
 
 const { locale } = useI18n()
 const { notifyError } = useNotifyError()
-const authStore = useAuthStore()
 
-const isUserLogged = computed(() => authStore.isLogged)
+const isEditing = useItemEditing()
 const imageLink = computed(() => getImageLink(props.valueToView))
 const srcset = computed(() => props.valueToView.thumbUrl2x ? `${props.valueToView.thumbUrl2x} 2x` : '')
 const metadata = computed(() => formatImageMetadata(props.valueToView, locale.value))

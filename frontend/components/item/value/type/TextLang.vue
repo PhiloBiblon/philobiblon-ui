@@ -1,43 +1,37 @@
 <template>
   <div>
-    <template v-if="!isUserLogged">
-      <item-util-view-text-lang :value="valueToView" />
-    </template>
-    <template v-else>
-      <v-container>
-        <v-row density="comfortable" class="justify-start">
-          <v-col class="flex-shrink-1">
-            <item-util-edit-text-field
-              :label="label"
-              :value="valueToView_.value"
-              :save="editValue"
-              :delete="deleteValue"
-              :mode="mode"
-              @new-value="newTextValue"
-              @on-blur="onTextBlur"
-            />
-            <v-select
-              v-model="valueToView_.language"
-              item-title="title"
-              item-value="value"
-              :items="languages"
-              :label="t('common.language')"
-              class="ma-0 pa-0"
-              style="width: 100px"
-              @update:model-value="onChangeLanguage"
-            />
-          </v-col>
-        </v-row>
-      </v-container>
-    </template>
+    <item-util-view-text-lang v-if="!isEditing" :value="valueToView" />
+    <div v-else class="field-pair">
+      <item-util-edit-text-field
+        class="field-pair__main"
+        :label="label"
+        :value="valueToView_.value"
+        :save="editValue"
+        :delete="deleteValue"
+        :mode="mode"
+        @new-value="newTextValue"
+        @on-blur="onTextBlur"
+      />
+      <v-select
+        v-model="valueToView_.language"
+        class="field-pair__extra"
+        item-title="title"
+        item-value="value"
+        :items="languages"
+        :label="t('common.language')"
+        density="compact"
+        single-line
+        hide-details
+        @update:model-value="onChangeLanguage"
+      />
+    </div>
   </div>
 </template>
 
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useAuthStore } from '~/stores/auth'
-import { useBreadcrumbStore } from '~/stores/breadcrumb'
+import { useCurrentRecordStore } from '~/stores/currentRecord'
 
 defineOptions({ inheritAttrs: false })
 
@@ -53,8 +47,7 @@ const emit = defineEmits(['on-blur', 'new-value'])
 
 const { $notification, $wikibase } = useNuxtApp()
 const { t, locale } = useI18n()
-const authStore = useAuthStore()
-const breadcrumbStore = useBreadcrumbStore()
+const currentRecordStore = useCurrentRecordStore()
 
 const valueToView_ = reactive({ ...props.valueToView })
 const consolidatedLanguage = ref(props.valueToView.language)
@@ -70,16 +63,16 @@ const FALLBACK_LANGUAGES = [
 
 const languages = ref([...FALLBACK_LANGUAGES])
 
-const isUserLogged = computed(() => authStore.isLogged)
+const isEditing = useItemEditing()
 const isEditable = computed(() => props.mode === 'edit')
 
 onMounted(async () => {
-  if (!isUserLogged.value || !props.valueToView?.property) return
+  if (!isEditing.value || !props.valueToView?.property) return
 
   try {
     const config = await $wikibase.getControlledVocabularyConfig(
-      breadcrumbStore.table,
-      breadcrumbStore.database
+      currentRecordStore.table,
+      currentRecordStore.database
     )
     const propConfig = config?.[props.valueToView.property]
     if (!propConfig?.query) return
@@ -185,12 +178,3 @@ function deleteValue () {
   return props.delete()
 }
 </script>
-
-<style scoped>
-:deep(.v-list-item__title) {
-  font-size: 12px;
-}
-:deep(.v-select__selection) {
-  font-size: 12px;
-}
-</style>

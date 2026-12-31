@@ -1,38 +1,36 @@
 <template>
   <div>
-    <template v-if="!isUserLogged">
-      {{ valueToView.value }} <sup>{{ valueToView.calendar }}</sup>
+    <template v-if="!isEditing">
+      <span class="text-no-wrap">{{ valueToView.value }}</span> <sup>{{ valueToView.calendar }}</sup>
     </template>
-    <template v-else>
-      <div style="display: inline-flex; flex-direction: column; align-items: flex-start;">
-        <item-util-edit-date-picker-field
-          :value="valueToView_.value"
-          :mode="mode"
-          :use-calendar="useCalendar"
-          class="ma-0 pa-0"
-          :save="editValue"
-          :delete="deleteValue"
-          @new-value="newDateValue"
-          @on-blur="onDateTextBlur"
-        />
-        <v-select
-          v-model="valueToView_.calendar"
-          :label="t('common.calendar')"
-          :items="['Gregorian', 'Julian']"
-          class="ma-0 pa-0 mt-2"
-          density="compact"
-          style="width: 90px"
-          @update:model-value="onChangeCalendarType"
-        />
-      </div>
-    </template>
+    <div v-else class="field-pair">
+      <item-util-edit-date-picker-field
+        :value="valueToView_.value"
+        :mode="mode"
+        :use-calendar="useCalendar"
+        class="field-pair__main"
+        :save="editValue"
+        :delete="deleteValue"
+        @new-value="newDateValue"
+        @on-blur="onDateTextBlur"
+      />
+      <v-select
+        v-model="valueToView_.calendar"
+        class="field-pair__extra"
+        :label="t('common.calendar')"
+        :items="['Gregorian', 'Julian']"
+        density="compact"
+        single-line
+        hide-details
+        @update:model-value="onChangeCalendarType"
+      />
+    </div>
   </div>
 </template>
 
 <script setup>
 import { computed, reactive } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useAuthStore } from '~/stores/auth'
 
 defineOptions({ inheritAttrs: false })
 
@@ -48,10 +46,9 @@ const emit = defineEmits(['on-blur', 'new-value'])
 
 const { $notification } = useNuxtApp()
 const { t } = useI18n()
-const authStore = useAuthStore()
 
 const valueToView_ = reactive({ ...props.valueToView })
-const isUserLogged = computed(() => authStore.isLogged)
+const isEditing = useItemEditing()
 const isEditable = computed(() => props.mode === 'edit')
 
 // Calendar popup only for P106 (Date) when qualifier of P799 (Dataset status)
@@ -173,19 +170,3 @@ function toWikibaseTime (input) {
   return { time: null, precision: null }
 }
 </script>
-
-<style scoped>
-:deep(.v-list-item__title) {
-  font-size: 12px;
-}
-:deep(.v-select__selection) {
-  font-size: 12px;
-}
-:deep(.v-input__details) {
-  display: none;
-}
-:deep(.v-field__input) {
-  min-height: 28px !important;
-  padding-bottom: 0 !important;
-}
-</style>

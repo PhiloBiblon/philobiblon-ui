@@ -8,8 +8,8 @@
       <v-text-field
         v-model="currentText"
         :label="t('common.date')"
-        class="date-input"
         density="compact"
+        single-line
         :readonly="useCalendar"
         :placeholder="useCalendar ? '' : t('common.date_placeholder')"
         :error-messages="validationError ? [validationError] : []"
@@ -18,57 +18,9 @@
         @blur="blur"
       >
         <template #append-inner>
-          <v-btn
-            v-if="isEditable && currentText !== consolidatedText"
-            variant="text"
-            icon
-            density="compact"
-            class="action-btn"
-            @click="edit"
-          >
-            <v-tooltip location="top">
-              <template #activator="{ props: btnProps }">
-                <v-icon v-bind="btnProps" color="#616161" size="22">
-                  mdi-check
-                </v-icon>
-              </template>
-              <span>{{ t("common.save") }}</span>
-            </v-tooltip>
-          </v-btn>
-          <v-btn
-            v-if="isEditable && currentText !== consolidatedText"
-            variant="text"
-            icon
-            density="compact"
-            class="action-btn"
-            @click="restore"
-          >
-            <v-tooltip location="top">
-              <template #activator="{ props: btnProps }">
-                <v-icon v-bind="btnProps" color="#616161" size="22">
-                  mdi-close
-                </v-icon>
-              </template>
-              <span>{{ t("common.cancel") }}</span>
-            </v-tooltip>
-          </v-btn>
-          <v-btn
-            v-if="isEditable && focussed"
-            variant="text"
-            icon
-            density="compact"
-            class="action-btn"
-            @click.stop="deleteValue"
-          >
-            <v-tooltip location="top">
-              <template #activator="{ props: btnProps }">
-                <v-icon v-bind="btnProps" color="#616161" size="22">
-                  mdi-trash-can
-                </v-icon>
-              </template>
-              <span>{{ t("common.remove") }}</span>
-            </v-tooltip>
-          </v-btn>
+          <item-util-action-button v-if="isEditable && currentText !== consolidatedText" icon="mdi-check" :label="t('common.save')" @click="edit" />
+          <item-util-action-button v-if="isEditable && currentText !== consolidatedText" icon="mdi-close" :label="t('common.cancel')" @click="restore" />
+          <item-util-action-button v-if="isEditable && focussed" icon="mdi-trash-can-outline" :label="t('common.remove')" @click.stop="deleteValue" />
         </template>
       </v-text-field>
     </template>
@@ -255,7 +207,7 @@ async function deleteValue () {
         if (!response.success) {
           throw new Error(response.info)
         }
-        $notification.success('Successfully deleted')
+        $notification.success(t('messages.success.deleted'))
       }
     })
     .catch((error) => {
@@ -265,20 +217,6 @@ async function deleteValue () {
 </script>
 
 <style scoped>
-.v-menu__content {
-  min-width: 0 !important;
-  width: 290px !important;
-}
-
-.date-input {
-  width: 140px;
-}
-
-:deep(.v-field__input) {
-  min-height: 28px !important;
-  padding-bottom: 0 !important;
-}
-
 :deep(.v-input__details) {
   display: none;
 }

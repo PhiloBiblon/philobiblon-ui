@@ -1,29 +1,21 @@
 <template>
-  <div>
-    <v-form v-if="showGroups" ref="search_form">
-      <v-container>
-        <v-row density="comfortable">
-          <v-col cols="7">
-            <v-radio-group
-              v-model="database"
-              inline
-              @update:model-value="defaultBibliography.save"
-            >
-              <template #label>
-                {{ t('search.form.common.group.label') }}
-              </template>
-              <v-radio
-                v-for="group in groups"
-                :key="'g-' + group"
-                class="group-option"
-                :label="group"
-                :value="group"
-              />
-            </v-radio-group>
-          </v-col>
-        </v-row>
-      </v-container>
-    </v-form>
+  <div class="wrap">
+    <page-heading
+      :title="`${t('common.create')}: ${t(`menu.item.search.item.${table}.label`)}`"
+      :subtitle="t(`menu.item.search.item.${table}.desc`)"
+    />
+    <v-radio-group
+      v-if="showGroups"
+      v-model="database"
+      class="inline-radios create-scope"
+      inline
+      hide-details
+      density="compact"
+      :label="t('search.form.common.group.label')"
+      @update:model-value="defaultBibliography.save"
+    >
+      <v-radio v-for="group in groups" :key="'g-' + group" :label="group" :value="group" />
+    </v-radio-group>
     <item-create
       :key="database"
       :table="table"
@@ -33,22 +25,23 @@
 </template>
 
 <script setup>
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useBreadcrumbStore } from '~/stores/breadcrumb'
+import { useCurrentRecordStore } from '~/stores/currentRecord'
 
 const props = defineProps({
-  table: { type: String, default: null },
-  breadcrumbItems: { type: Array, default: null }
+  table: { type: String, default: null }
 })
 
 const { t } = useI18n()
 const route = useRoute()
-const breadcrumbStore = useBreadcrumbStore()
+const currentRecordStore = useCurrentRecordStore()
 
 const database = ref('BETA')
 const showGroups = ref(false)
 const groups = ['BETA', 'BITAGAP', 'BITECA']
+
+useHead({ title: () => `${t('common.create')}: ${t(`menu.item.search.item.${props.table}.label`)}` })
 
 const draft = useItemDraft(props.table)
 const defaultBibliography = useDefaultBibliography()
@@ -76,20 +69,14 @@ watch(() => route.query.database, (val) => {
   }
 }, { immediate: true })
 
-onMounted(() => {
-  breadcrumbStore.setItems(props.breadcrumbItems)
-  breadcrumbStore.setClass('large-font-breadcrumb')
-  breadcrumbStore.setDatabase(database.value)
-  breadcrumbStore.setTable(props.table)
-})
-
-onBeforeUnmount(() => {
-  breadcrumbStore.setClass('')
-})
+watch(database, (value) => {
+  currentRecordStore.set({ database: value, table: props.table })
+}, { immediate: true })
 </script>
 
 <style scoped>
-.group-option {
-  padding-right: 30px;
+.create-scope {
+  padding-block: 14px;
+  border-top: 1px solid var(--pb-line);
 }
 </style>

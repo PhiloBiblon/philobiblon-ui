@@ -1,49 +1,40 @@
 <template>
   <div>
-    <span v-if="!isUserLogged">
+    <template v-if="!isEditing">
       {{ valueToView.value.amount }} <item-util-view-text-lang :value="unitLabel" />
-    </span>
-    <div v-else>
-      <v-container class="pa-0">
-        <v-row density="comfortable" class="justify-start">
-          <v-col class="flex-shrink-1">
-            <item-util-edit-text-field
-              :label="t('common.amount')"
-              :value="valueToView_.value.amount"
-              :save="editAmount"
-              :delete="deleteValue"
-              :mode="mode"
-              style="width: 200px"
-              class="ma-0 pa-0"
-              @new-value="newDateValue"
-              @on-blur="emit('on-blur', $event)"
-            />
-            <item-util-edit-select-field
-              :label="t('common.unit')"
-              :value="selectedUnit"
-              :save="editUnit"
-              :options="unitOptions"
-              :mode="mode"
-              :filter="acceptAll"
-              :loading="searchingUnit"
-              style="width: 200px"
-              class="ma-0 pa-0 mt-2"
-              @update-options="unitOptions = $event"
-              @input="oninput($event)"
-              @new-value="newUnitValue"
-              @on-blur="emit('on-blur', $event)"
-            />
-          </v-col>
-        </v-row>
-      </v-container>
+    </template>
+    <div v-else class="field-pair">
+      <item-util-edit-text-field
+        class="field-pair__main"
+        :label="t('common.amount')"
+        :value="valueToView_.value.amount"
+        :save="editAmount"
+        :delete="deleteValue"
+        :mode="mode"
+        @new-value="newDateValue"
+        @on-blur="emit('on-blur', $event)"
+      />
+      <item-util-edit-select-field
+        class="field-pair__main"
+        :label="t('common.unit')"
+        :value="selectedUnit"
+        :save="editUnit"
+        :options="unitOptions"
+        :mode="mode"
+        :filter="acceptAll"
+        :loading="searchingUnit"
+        @update-options="unitOptions = $event"
+        @input="oninput($event)"
+        @new-value="newUnitValue"
+        @on-blur="emit('on-blur', $event)"
+      />
     </div>
   </div>
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue'
+import { onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useAuthStore } from '~/stores/auth'
 
 defineOptions({ inheritAttrs: false })
 
@@ -58,7 +49,6 @@ const emit = defineEmits(['on-blur', 'new-value'])
 
 const { $wikibase } = useNuxtApp()
 const { t, locale } = useI18n()
-const authStore = useAuthStore()
 
 const valueToView_ = reactive(getInitialValue())
 const newValue_ = reactive({ amount: null, unit: null })
@@ -69,7 +59,7 @@ const unitOptions = ref([])
 const searchingUnit = ref(false)
 let lastRequestId = 0
 
-const isUserLogged = computed(() => authStore.isLogged)
+const isEditing = useItemEditing()
 
 onMounted(async () => {
   if (valueToView_?.value?.unit) {

@@ -1,18 +1,14 @@
 <template>
-  <div :class="['notes', { 'notes--editing': isUserLogged }]">
-    <div v-if="loadingContent">
-      {{ t('common.loading') }}
-    </div>
+  <div v-if="!loadingContent" class="notes">
     <!-- eslint-disable-next-line vue/no-v-html -->
-    <span v-else-if="!isUserLogged" v-html="contentView" />
-    <item-util-edit-quill-field v-else :save="editValue" :value="content?.value" />
+    <div v-if="!isEditing && contentView" class="prose notes__text" v-html="contentView" />
+    <item-util-edit-quill-field v-else-if="isEditing" :save="editValue" :value="content?.value" />
   </div>
 </template>
 
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useAuthStore } from '~/stores/auth'
 
 const props = defineProps({
   itemId: { type: String, default: null }
@@ -24,22 +20,24 @@ const { $notification, $wikibase, $sanitize } = useNuxtApp()
 const { t } = useI18n()
 const { notifyError } = useNotifyError()
 const config = useRuntimeConfig().public
-const authStore = useAuthStore()
 
 const content = ref(null)
 const loadingContent = ref(false)
 
-const isUserLogged = computed(() => authStore.isLogged)
+const isEditing = useItemEditing()
 const contentView = computed(() => $sanitize(content.value?.value))
 
 onMounted(async () => {
   loadingContent.value = true
-  content.value = await $wikibase.getDiscussionPage(props.itemId)
-  emit('has-notes', !!content.value?.value)
-  if (content.value?.value) {
-    content.value.value = convertWikiLinksToHtml(content.value.value)
+  try {
+    content.value = await $wikibase.getDiscussionPage(props.itemId)
+    emit('has-notes', !!content.value?.value)
+    if (content.value?.value) {
+      content.value.value = convertWikiLinksToHtml(content.value.value)
+    }
+  } finally {
+    loadingContent.value = false
   }
-  loadingContent.value = false
 })
 
 async function editValue (value) {
@@ -107,7 +105,6 @@ function convertHtmlLinksToWiki (str) {
         return `[[${internalTarget}|${cleanText}]]`
       }
     } else {
-       
       if (cleanHref === cleanText) {
         return `[${cleanHref}]`
       } else {
@@ -119,25 +116,7 @@ function convertHtmlLinksToWiki (str) {
 </script>
 
 <style scoped>
-.notes {
-  background-color: rgb(247, 245, 245);
-  overflow: visible;
-  padding-left: 1.5em;
-}
-
-.notes--editing {
-  background-color: #ffffff;
-  padding-left: 0;
-}
-
-.notes ul,
-.notes ol {
-  list-style-position: inside;
-  padding-left: 0;
-  margin-left: 0;
-}
-
-.notes li {
-  margin-bottom: 0.5em;
+.notes__text {
+  overflow-wrap: anywhere;
 }
 </style>

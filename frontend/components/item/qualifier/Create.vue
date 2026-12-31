@@ -1,98 +1,57 @@
 <template>
-  <div class="create-qualifier">
-    <v-row
-      v-for="(qualifier, key) in qualifiers"
-      v-show="!qualifier.hidden"
-      :key="key"
-      align="center"
-      class="even-row pt-3"
-      no-gutters
-      density="comfortable"
-    >
-      <v-col class="p-0 pr-3">
+  <div class="qualifier-create">
+    <div v-for="(qualifier, key) in qualifiers" v-show="!qualifier.hidden" :key="key" class="entry">
+      <div class="entry__property">
+        <span v-if="qualifier.default">{{ qualifier.property?.label }}</span>
         <v-autocomplete
+          v-else
           v-model="qualifier.property"
           :label="t('common.property')"
           required
           return-object
-          :readonly="qualifier?.default"
           :items="properties[key]"
           item-title="label"
           item-value="id"
-          variant="underlined"
           density="compact"
+          single-line
+          hide-details
           :custom-filter="acceptAll"
           :no-data-text="noDataText(propertySearch[key])"
           @update:model-value="onChangeProperty($event, key)"
           @update:search="onInput($event, key)"
         />
-      </v-col>
-      <v-col class="p-0 pr-3">
-        <div v-if="claim?.mainsnak?.property || qualifier.default">
-          <item-value-base
-            :key="`${qualifier.property?.id ?? qualifier.property}-${key}`"
-            :label="t('common.value')"
-            :claim="claim"
-            :value="qualifier"
-            type="qualifier"
-            mode="creation"
-            :parent-property-id="claim?.mainsnak?.property ?? null"
-            @on-blur="onNewValue($event, qualifier)"
-            @new-value="onNewValue($event, qualifier)"
-          />
-        </div>
-      </v-col>
-      <v-col class="p-0 pr-3 d-flex justify-end align-center max-w-100">
-        <v-btn
+      </div>
+      <item-value-base
+        v-if="claim?.mainsnak?.property || qualifier.default"
+        :key="`${qualifier.property?.id ?? qualifier.property}-${key}`"
+        class="entry__value"
+        :label="t('common.value')"
+        :claim="claim"
+        :value="qualifier"
+        type="qualifier"
+        mode="creation"
+        :parent-property-id="claim?.mainsnak?.property ?? null"
+        @on-blur="onNewValue($event, qualifier)"
+        @new-value="onNewValue($event, qualifier)"
+      />
+      <div class="entry__actions">
+        <item-util-action-button
           v-if="allowCreateQualifier(qualifier)"
-          variant="text"
-          icon
-          density="compact"
-          class="action-btn"
+          icon="mdi-check"
+          :label="t('common.save')"
           @click.stop="createQualifier(key)"
-        >
-          <v-tooltip location="top">
-            <template #activator="{ props: btnProps }">
-              <v-icon v-bind="btnProps" color="#616161" size="22">
-                mdi-check
-              </v-icon>
-            </template>
-            <span>{{ t("common.save") }}</span>
-          </v-tooltip>
-        </v-btn>
-        <v-btn
+        />
+        <item-util-action-button
           v-if="claim"
-          variant="text"
-          icon
-          density="compact"
-          class="action-btn"
+          icon="mdi-trash-can-outline"
+          :label="t('common.remove')"
           @click.stop="removeQualifier(key)"
-        >
-          <v-tooltip location="top">
-            <template #activator="{ props: btnProps }">
-              <v-icon v-bind="btnProps" color="#616161" size="22">
-                mdi-trash-can
-              </v-icon>
-            </template>
-            <span>{{ t("common.remove") }}</span>
-          </v-tooltip>
-        </v-btn>
-      </v-col>
-    </v-row>
-    <v-row
-      v-if="isAllowedAddQualifier"
-      class="add-qualifier pr-5"
-      justify="end"
-    >
-      <a role="button" class="link" @click="addQualifier">
-        <div class="align-center">
-          <v-icon color="primary">
-            mdi-plus
-          </v-icon>
-          <span>{{ t("common.add_qualifier") }}</span>
-        </div>
-      </a>
-    </v-row>
+        />
+      </div>
+    </div>
+    <item-util-add-button v-if="isAllowedAddQualifier" size="small" @click="addQualifier">
+      {{ t('common.add_qualifier') }}
+    </item-util-add-button>
   </div>
 </template>
 
@@ -220,27 +179,3 @@ function acceptAll () {
   return true
 }
 </script>
-
-<style scoped>
-.add-qualifier {
-  margin-top: 12px;
-  margin-bottom: 5px;
-  font-size: 12px;
-}
-.create-qualifier {
-  padding: 0;
-  word-wrap: break-word;
-  overflow-wrap: break-word;
-  white-space: normal;
-}
-:deep(.v-text-field__details) {
-  display: none;
-}
-:deep(.v-input__details) {
-  display: none;
-}
-:deep(.v-autocomplete .v-field__input) {
-  min-height: 28px !important;
-  padding-bottom: 0 !important;
-}
-</style>

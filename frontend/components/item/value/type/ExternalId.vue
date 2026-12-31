@@ -1,10 +1,11 @@
 <template>
   <div>
-    <span v-if="!isUserLogged">
-      <a :href="valueToView.url" target="_blank">{{ valueToView.value }}</a>
+    <span v-if="!isEditing">
+      <a :href="valueToView.url" target="_blank" rel="noopener">{{ valueToView.value }}</a>
     </span>
     <div v-else>
       <item-util-edit-text-field
+        :label="label"
         :value="valueToView_.value"
         :save="editValue"
         :delete="deleteValue"
@@ -17,12 +18,12 @@
 </template>
 
 <script setup>
-import { computed, reactive } from 'vue'
-import { useAuthStore } from '~/stores/auth'
+import { reactive } from 'vue'
 
 defineOptions({ inheritAttrs: false })
 
 const props = defineProps({
+  label: { type: String, default: null },
   valueToView: { type: Object, default: null },
   type: { type: String, required: true },
   save: { type: Function, default: null },
@@ -32,9 +33,8 @@ const props = defineProps({
 
 const emit = defineEmits(['on-blur', 'new-value'])
 
-const authStore = useAuthStore()
 const valueToView_ = reactive({ ...props.valueToView })
-const isUserLogged = computed(() => authStore.isLogged)
+const isEditing = useItemEditing()
 
 function editValue (newValue, oldValue) {
   return props.save(getStringValue(newValue, oldValue))

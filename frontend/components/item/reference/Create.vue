@@ -1,122 +1,62 @@
 <template>
-  <div class="create-reference">
-    <v-row
-      v-for="(reference, key) in references"
-      :key="key"
-      align="center"
-      class="even-row"
-      no-gutters
-      density="comfortable"
-    >
+  <div>
+    <div v-for="(reference, key) in references" :key="key" class="entry">
       <template v-if="isConfirmed(reference)">
-        <v-col class="p-0 pr-3">
-          <span>{{ reference.property?.label }}</span>
-        </v-col>
-        <v-col class="p-0 pr-3">
-          <span>{{ resolvedValues[key]?.value ?? reference.datavalue?.value?.label ?? reference.datavalue?.value }}</span>
-        </v-col>
-        <v-col class="p-0 pr-3 d-flex justify-end align-center max-w-100">
-          <v-btn
-            variant="text"
-            icon
-            density="compact"
-            class="action-btn"
-            @click.stop="removeReference(key)"
-          >
-            <v-tooltip location="top">
-              <template #activator="{ props: btnProps }">
-                <v-icon v-bind="btnProps" color="#616161" size="22">
-                  mdi-trash-can
-                </v-icon>
-              </template>
-              <span>{{ t("common.remove") }}</span>
-            </v-tooltip>
-          </v-btn>
-        </v-col>
+        <span class="entry__property">{{ reference.property?.label }}</span>
+        <span class="entry__value">{{ resolvedValues[key]?.value ?? reference.datavalue?.value?.label ?? reference.datavalue?.value }}</span>
+        <div class="entry__actions">
+          <item-util-action-button icon="mdi-trash-can-outline" :label="t('common.remove')" @click.stop="removeReference(key)" />
+        </div>
       </template>
       <template v-else>
-        <v-col class="p-0 pr-3">
-          <v-autocomplete
-            v-model="reference.property"
-            :label="t('common.property')"
-            required
-            return-object
-            :items="properties[key]"
-            item-title="label"
-            item-value="id"
-            variant="underlined"
-            density="compact"
-            :custom-filter="acceptAll"
-            :no-data-text="noDataText(propertySearch[key])"
-            @update:model-value="onChangeProperty($event, key)"
-            @update:search="onInput($event, key)"
+        <v-autocomplete
+          v-model="reference.property"
+          class="entry__property"
+          :label="t('common.property')"
+          required
+          return-object
+          :items="properties[key]"
+          item-title="label"
+          item-value="id"
+          density="compact"
+          single-line
+          hide-details
+          :custom-filter="acceptAll"
+          :no-data-text="noDataText(propertySearch[key])"
+          @update:model-value="onChangeProperty($event, key)"
+          @update:search="onInput($event, key)"
+        />
+        <div class="entry__value">
+          <item-value-base
+            v-if="reference.property"
+            :key="`${key}-${reference.property?.id ?? reference.property}`"
+            :label="t('common.value')"
+            :claim="claim"
+            :value="reference"
+            type="reference"
+            mode="creation"
+            @new-value="onNewValue($event, reference)"
           />
-        </v-col>
-        <v-col class="p-0 pr-3">
-          <div v-if="reference.property">
-            <item-value-base
-              :key="`${key}-${reference.property?.id ?? reference.property}`"
-              :label="t('common.value')"
-              :claim="claim"
-              :value="reference"
-              type="reference"
-              mode="creation"
-              @new-value="onNewValue($event, reference)"
-            />
-          </div>
-        </v-col>
-        <v-col class="p-0 pr-3 d-flex justify-end align-center max-w-100">
-          <v-btn
-            v-if="allowCreateReference(reference) || allowConfirmReference(reference)"
-            variant="text"
-            icon
-            density="compact"
-            class="action-btn"
-            @click.stop="allowConfirmReference(reference) ? confirmReference(key) : createReference(key)"
-          >
-            <v-tooltip location="top">
-              <template #activator="{ props: btnProps }">
-                <v-icon v-bind="btnProps" color="#616161" size="22">
-                  mdi-check
-                </v-icon>
-              </template>
-              <span>{{ t("common.save") }}</span>
-            </v-tooltip>
-          </v-btn>
-          <v-btn
-            v-if="claim"
-            variant="text"
-            icon
-            density="compact"
-            class="action-btn"
-            @click.stop="removeReference(key)"
-          >
-            <v-tooltip location="top">
-              <template #activator="{ props: btnProps }">
-                <v-icon v-bind="btnProps" color="#616161" size="22">
-                  mdi-trash-can
-                </v-icon>
-              </template>
-              <span>{{ t("common.remove") }}</span>
-            </v-tooltip>
-          </v-btn>
-        </v-col>
-      </template>
-    </v-row>
-    <v-row
-      v-if="isAllowedAddReference"
-      class="add-reference pr-5"
-      justify="end"
-    >
-      <a role="button" class="link" @click="addReference">
-        <div class="align-center">
-          <v-icon color="primary">
-            mdi-plus
-          </v-icon>
-          <span>{{ !value ? t("common.add_reference") : t("common.add") }}</span>
         </div>
-      </a>
-    </v-row>
+        <div class="entry__actions">
+          <item-util-action-button
+            v-if="allowCreateReference(reference) || allowConfirmReference(reference)"
+            icon="mdi-check"
+            :label="t('common.save')"
+            @click.stop="allowConfirmReference(reference) ? confirmReference(key) : createReference(key)"
+          />
+          <item-util-action-button
+            v-if="claim"
+            icon="mdi-trash-can-outline"
+            :label="t('common.remove')"
+            @click.stop="removeReference(key)"
+          />
+        </div>
+      </template>
+    </div>
+    <item-util-add-button v-if="isAllowedAddReference" size="small" @click="addReference">
+      {{ !value ? t('common.add_reference') : t('common.add') }}
+    </item-util-add-button>
   </div>
 </template>
 
@@ -307,23 +247,3 @@ function acceptAll () {
   return true
 }
 </script>
-
-<style scoped>
-.add-reference {
-  margin-bottom: 5px;
-  font-size: 12px;
-}
-.create-reference {
-  padding: 0;
-}
-:deep(.v-text-field__details) {
-  display: none;
-}
-:deep(.v-input__details) {
-  display: none;
-}
-:deep(.v-autocomplete .v-field__input) {
-  min-height: 28px !important;
-  padding-bottom: 0 !important;
-}
-</style>

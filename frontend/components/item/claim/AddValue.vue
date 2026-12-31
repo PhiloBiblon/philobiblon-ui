@@ -1,106 +1,57 @@
 <template>
-  <v-container class="claim">
-    <v-row
-      v-for="(claim, key) in claims"
-      :key="key"
-      class="even-row value-divider"
-      density="comfortable"
-    >
-      <v-col class="p-0 pr-3 pt-3">
-        <div class="d-flex">
-          <item-value-base
-            :key="`${claim.value}-${key}`"
-            class="full-width value-wrapper"
-            :label="t('common.value')"
-            :value="claim"
-            type="claim"
-            mode="creation"
-            @on-blur="updateClaimValue($event, key)"
-            @new-value="updateClaimValue($event, key)"
+  <div>
+    <div v-for="(claim, key) in claims" :key="key" class="added-value">
+      <div class="entry entry--value">
+        <item-value-base
+          :key="`${claim.value}-${key}`"
+          class="entry__value"
+          :label="t('common.value')"
+          :value="claim"
+          type="claim"
+          mode="creation"
+          @on-blur="updateClaimValue($event, key)"
+          @new-value="updateClaimValue($event, key)"
+        />
+        <div class="entry__actions">
+          <item-util-action-button
+            v-if="!forCreate"
+            :disabled="!claim?.datavalue?.value"
+            icon="mdi-check"
+            :label="t('common.save')"
+            @click.stop="createClaim(key)"
           />
-          <div class="d-flex ml-3 mt-1 align-center">
-            <v-btn
-              v-if="!forCreate"
-              :disabled="!claim?.datavalue?.value"
-              variant="text"
-              icon
-              density="compact"
-              class="action-btn"
-              @click.stop="createClaim(key)"
-            >
-              <v-tooltip location="top">
-                <template #activator="{ props: btnProps }">
-                  <v-icon v-bind="btnProps" color="#616161" size="22">
-                    mdi-check
-                  </v-icon>
-                </template>
-                <span>{{ t("common.save") }}</span>
-              </v-tooltip>
-            </v-btn>
-            <v-btn
-              variant="text"
-              icon
-              density="compact"
-              class="action-btn"
-              @click.stop="removeClaim(key)"
-            >
-              <v-tooltip location="top">
-                <template #activator="{ props: btnProps }">
-                  <v-icon v-bind="btnProps" color="#616161" size="22">
-                    mdi-trash-can
-                  </v-icon>
-                </template>
-                <span>{{ t("common.remove") }}</span>
-              </v-tooltip>
-            </v-btn>
-          </div>
+          <item-util-action-button
+            icon="mdi-trash-can-outline"
+            :label="t('common.remove')"
+            @click.stop="removeClaim(key)"
+          />
         </div>
-        <v-container class="claim-values">
-          <div class="subsection-indent">
-            <item-qualifier-create
-              :key="`${key}-qualifiers`"
-              :claim="claim"
-              :for-create="forCreate"
-              :table="table"
-              :initial-qualifiers="claim.qualifiers"
-              @update-qualifiers="updateQualifiers($event, key)"
-            />
-          </div>
-          <div class="subsection-indent">
-            <v-expansion-panels class="mt-2 mb-2 mr-2 pa-2 bg-gray none-z-index">
-              <v-expansion-panel class="bg-gray">
-                <v-expansion-panel-title class="bg-gray header">
-                  <p class="text-subtitle-2 mb-0 reference-header">
-                    {{ referenceHeader(claim) }}
-                  </p>
-                </v-expansion-panel-title>
-                <v-expansion-panel-text class="bg-gray">
-                  <item-reference-create
-                    :key="`${key}-references`"
-                    :claim="claim"
-                    :for-create="forCreate"
-                    :table="table"
-                    :initial-references="claim.references"
-                    @update-references="updateReferences($event, key)"
-                  />
-                </v-expansion-panel-text>
-              </v-expansion-panel>
-            </v-expansion-panels>
-          </div>
-        </v-container>
-      </v-col>
-    </v-row>
-    <v-row class="back pr-5 mt-1 add-value" justify="end">
-      <a role="button" class="link" @click.stop="addClaim">
-        <div class="align-center">
-          <v-icon color="primary">
-            mdi-plus
-          </v-icon>
-          <span>{{ t("common.add_value") }}</span>
-        </div>
-      </a>
-    </v-row>
-  </v-container>
+      </div>
+      <div class="value-tools">
+        <item-qualifier-create
+          :key="`${key}-qualifiers`"
+          :claim="claim"
+          :for-create="forCreate"
+          :table="table"
+          :initial-qualifiers="claim.qualifiers"
+          @update-qualifiers="updateQualifiers($event, key)"
+        />
+        <item-util-disclosure :label="t('common.reference_count', claim.references?.length ?? 0)">
+          <item-reference-create
+            :key="`${key}-references`"
+            :claim="claim"
+            :for-create="forCreate"
+            :table="table"
+            :initial-references="claim.references"
+            @update-references="updateReferences($event, key)"
+          />
+        </item-util-disclosure>
+      </div>
+    </div>
+    <item-util-add-button size="small" @click.stop="addClaim">
+      {{ t('common.add_value') }}
+    </item-util-add-button>
+  </div>
 </template>
 
 <script setup>
@@ -215,11 +166,6 @@ function updateReferences (data, key) {
   }
 }
 
-function referenceHeader (claim) {
-  const count = claim.references?.length ?? 0
-  return t('common.reference_count', count)
-}
-
 async function createClaim (index) {
   const claim = claims[index]
   const raw = claim?.datavalue?.value
@@ -260,40 +206,9 @@ function updateClaims (res) {
 </script>
 
 <style scoped>
-.add-value {
-  font-size: 14px;
-}
-.claim {
-  padding: 0;
-}
-.claim-values {
-  padding: 0;
-}
-.value-wrapper {
-  padding: 8px 16px;
-}
-.value-divider {
-  border-top: 1px solid #e0e0e0;
-  padding-top: 10px;
+.added-value {
   margin-top: 10px;
-}
-.subsection-indent {
-  padding-left: 40px;
-}
-.bg-gray {
-  background-color: #ECEFF1;
-}
-.none-z-index {
-  z-index: unset;
-}
-.header {
-  padding: 0;
-  align-items: center;
-}
-.reference-header {
-  font-weight: normal !important;
-}
-:deep(.v-expansion-panel-text__wrapper) {
-  padding: 0 8px 0 8px;
+  padding-top: 10px;
+  border-top: 1px dotted var(--pb-line-strong);
 }
 </style>

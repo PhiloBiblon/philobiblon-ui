@@ -14,6 +14,7 @@
       @new-value="emit('new-value', $event)"
     />
   </div>
+  <div v-else-if="loading" class="value-loading" />
 </template>
 
 <script setup>
@@ -59,20 +60,25 @@ const { locale } = useI18n()
 const authStore = useAuthStore()
 
 const valueToView = ref(null)
+const loading = ref(true)
 const isEditable = computed(() => props.mode === 'edit')
 
 onMounted(async () => {
-  const result = await $wikibase.getWbValue(
-    props.value.property,
-    props.value.datatype,
-    props.value.datavalue?.value,
-    locale.value
-  )
-  if (result) {
-    result.useDefault = props.value.datavalue?.default !== false
-    result.property = props.value.property
+  try {
+    const result = await $wikibase.getWbValue(
+      props.value.property,
+      props.value.datatype,
+      props.value.datavalue?.value,
+      locale.value
+    )
+    if (result) {
+      result.useDefault = props.value.datavalue?.default !== false
+      result.property = props.value.property
+    }
+    valueToView.value = result
+  } finally {
+    loading.value = false
   }
-  valueToView.value = result
 })
 
 function editValue (editableData) {
