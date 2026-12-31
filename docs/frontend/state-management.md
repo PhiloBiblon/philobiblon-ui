@@ -7,8 +7,8 @@ The frontend uses **Pinia** for centralized state management, replacing Vuex fro
 | Module | File | Purpose | Key State |
 |--------|------|---------|-----------|
 | `useAuthStore` | `auth.js` | User authentication | `isLogged`, `username`, `accessToken` |
-| `useQueryStatusStore` | `queryStatus.js` | Search form state | `currentTable`, `form`, `currentPage` |
-| `useBreadcrumbStore` | `breadcrumb.js` | Navigation breadcrumbs | `items`, `database`, `table` |
+| `useQueryStatusStore` | `queryStatus.js` | Search form state and current results | `currentTable`, `form`, `currentPage`, `resultItems` |
+| `useCurrentRecordStore` | `currentRecord.js` | Record type and bibliography on screen | `database`, `table` |
 | `useItemCacheStore` | `itemCache.js` | Entity caching | `cache` (key-value map) |
 | `useQueryCacheStore` | `queryCache.js` | SPARQL result caching | `cache` (with TTL) |
 
@@ -70,7 +70,13 @@ const currentPage = ref(1)
 const sortBy = ref('name')
 const isSortDescending = ref(false)
 const form = ref(null)             // the search form values
+const resultItems = ref([])        // Q items of the results page on screen
+const totalResults = ref(0)
+const lastItem = ref(null)         // Q item opened last from the results
 ```
+
+With the last three, an item page can step to the previous and next result, and the list can be resumed
+where it was left.
 
 ### Actions
 
@@ -80,6 +86,9 @@ queryStatusStore.setPage(2)
 queryStatusStore.setSortBy('date')
 queryStatusStore.setSortDescending(true)
 queryStatusStore.setForm({ input: { simple_search: { value: { textString: 'manuscript' } } } })
+queryStatusStore.setResultItems(['Q1', 'Q2'])
+queryStatusStore.setTotalResults(55)
+queryStatusStore.setLastItem('Q2')
 queryStatusStore.resetStatus('manid')  // clears all state for a new table
 ```
 
@@ -97,28 +106,23 @@ async function performSearch() {
 }
 ```
 
-## breadcrumb.js — Navigation State
+## currentRecord.js — Record on Screen
 
 ### Purpose
-Manages the breadcrumb trail shown in the main layout.
+Bibliography and record type of the item being viewed, edited or created. The menu uses it to mark the
+current type, and the item fields to choose their autocomplete options.
 
 ### State
 
 ```javascript
-const items = ref([])    // breadcrumb entries [{ title, to }]
-const cssClass = ref('')
-const database = ref('')
-const table = ref('')
+const database = ref('')  // 'BETA', 'BITECA', 'BITAGAP'
+const table = ref('')     // 'manid', 'texid', ...
 ```
 
 ### Actions
 
 ```javascript
-breadcrumbStore.addItem({ title: 'Manuscripts', to: '/search/manid/query' })
-breadcrumbStore.setItems([...])
-breadcrumbStore.setDatabase('BETA')
-breadcrumbStore.setTable('manid')
-breadcrumbStore.resetItems()
+currentRecordStore.set({ database: 'BETA', table: 'manid' })
 ```
 
 ## itemCache.js — Entity Caching
@@ -187,10 +191,10 @@ Stores are imported directly — no `this.$store` needed:
 
 ```javascript
 import { useAuthStore } from '~/stores/auth'
-import { useBreadcrumbStore } from '~/stores/breadcrumb'
+import { useCurrentRecordStore } from '~/stores/currentRecord'
 
 const authStore = useAuthStore()
-const breadcrumbStore = useBreadcrumbStore()
+const currentRecordStore = useCurrentRecordStore()
 
 // Read reactive state
 console.log(authStore.isLogged)

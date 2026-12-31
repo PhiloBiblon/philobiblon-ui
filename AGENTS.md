@@ -60,6 +60,10 @@ Both `Ui_SortedProperties` and `Ui_SortedProperties_NewItem` share the same wiki
 Services are injected as Nuxt plugins and accessed in `<script setup>` via `useNuxtApp()`:
 `const { $wikibase, $notification, $sanitize } = useNuxtApp()`. Never call `fetch` directly in components; use the services.
 
+### Visual design
+
+Colours, typography, page structure and the components to reuse are described in [`docs/frontend/visual-design.md`](docs/frontend/visual-design.md). Follow it in every new screen, and use the colour variables of `frontend/assets/css/main.css` instead of new hardcoded colours.
+
 ### Backend design
 
 Controllers and services are defined as Java interfaces with implementations in `impl/` subpackages. OAuth tokens are stored in `TimedMap` (request tokens: 5-min TTL; access tokens: 60-min TTL with auto-refresh on access). Backend config is exposed to the frontend via `GET /api/config`.

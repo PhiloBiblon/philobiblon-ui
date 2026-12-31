@@ -44,7 +44,7 @@ graph TB
 
         subgraph FE["Frontend — Nuxt 4 / Vue 3 / Vuetify 4"]
             Pages["Pages\nindex · search/* · item/* · create/* · wiki/*\noauth_callback"]
-            Store["Pinia Store\nauth · breadcrumb\nitemCache · queryCache · queryStatus"]
+            Store["Pinia Store\nauth · currentRecord\nitemCache · queryCache · queryStatus"]
             Services["Services\nquery.service · wikibase.service\noauth.service · notification.service"]
             Pages <--> Store
             Pages <--> Services
@@ -107,6 +107,7 @@ graph TB
 - [State Management](frontend/state-management.md) - Vuex store modules
 - [Services](frontend/services.md) - API and business logic services
 - [Components](frontend/components.md) - Component architecture
+- [Visual design](frontend/visual-design.md) - Colours, typography, page structure and shared components
 - [item-forms](frontend/item-forms.md) - Item-creation label/validation/defaults engine
 - [Testing](frontend/testing.md) - Vitest setup and scope
 
