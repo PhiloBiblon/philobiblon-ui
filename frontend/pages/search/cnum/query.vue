@@ -2,20 +2,10 @@
   <search-base
     table="cnum"
     :form-definition="form"
-    :breadcrumb-items="breadcrumb_items"
   />
 </template>
 
 <script setup>
-import { useI18n } from 'vue-i18n'
-
-const { t } = useI18n()
-
-const breadcrumb_items = [
-  { title: t('menu.item.search.label'), disabled: true },
-  { title: t('menu.item.search.item.cnum.label'), disabled: true }
-]
-
 const form = {
   section: [
     'primary',

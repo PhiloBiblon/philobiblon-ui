@@ -1,53 +1,85 @@
 <template>
-  <v-form ref="search_form">
-    <v-container>
-      <v-row density="comfortable" :class="{ 'mb-3': showResults }">
-        <v-col cols="12" md="10">
-          <v-radio-group
-            v-model="searchGroup.value"
-            :disabled="searchGroup.disabled"
-            inline
-            hide-details
-            density="compact"
-            @update:model-value="onGroupChange"
-          >
-            <template #label>
-              {{ t('search.form.common.group.label') }}
-            </template>
-            <v-radio
-              v-for="group in groups"
-              :key="'g-' + (group.value ? group.value : group)"
-              class="group-option"
-              :label="group.text ? group.text : group"
-              :value="group.value ? group.value : group"
-            />
-          </v-radio-group>
-        </v-col>
-        <v-col cols="2">
-          <v-select
-            v-if="isBitagapSelected"
-            v-model="bitagapGroup.value"
-            :disabled="bitagapGroup.disabled"
-            :items="bitagapOptions"
-            item-title="text"
-            item-value="value"
-            :label="t('search.form.common.bitagap_group.label')"
+  <div>
+    <!-- An executed search: what was asked, and how to change it -->
+    <div v-if="showResults" class="search-summary">
+      <ul class="search-summary__filters">
+        <li class="search-summary__filter">
+          <span class="search-summary__label">{{ t('search.form.common.group.label') }}</span>
+          {{ groupText }}
+        </li>
+        <li v-for="filter in activeFilters" :key="filter.key" class="search-summary__filter">
+          <span class="search-summary__label">{{ t(filter.label) }}</span>
+          {{ getFilterText(filter) }}
+          <v-btn
+            icon="mdi-close"
+            variant="text"
+            size="x-small"
+            class="search-summary__remove"
+            :aria-label="t('search.button.remove_filter', { filter: t(filter.label) })"
+            :title="t('search.button.remove_filter', { filter: t(filter.label) })"
+            @click="removeFilter(filter.key)"
           />
-        </v-col>
-      </v-row>
+        </li>
+      </ul>
+      <div class="search-summary__actions">
+        <v-btn variant="outlined" prepend-icon="mdi-tune-variant" @click="back">
+          {{ t('search.button.edit') }}
+        </v-btn>
+        <v-btn variant="text" @click="clear">
+          {{ t('search.button.new_search') }}
+        </v-btn>
+      </div>
+    </div>
+
+    <v-form v-show="!showResults" ref="searchForm" class="search-form" @submit.prevent>
+      <div class="search-form__scope">
+        <v-radio-group
+          v-model="searchGroup.value"
+          class="inline-radios"
+          inline
+          hide-details
+          density="compact"
+          :label="t('search.form.common.group.label')"
+          @update:model-value="onGroupChange"
+        >
+          <v-radio v-for="group in groups" :key="group.value" :value="group.value">
+            <template #label>
+              <span class="inline-radios__text">
+                {{ group.text }}
+                <span v-if="group.language" class="inline-radios__note">{{ group.language }}</span>
+              </span>
+            </template>
+          </v-radio>
+        </v-radio-group>
+        <v-select
+          v-if="isBitagapSelected"
+          v-model="bitagapGroup.value"
+          class="search-form__subgroup"
+          variant="outlined"
+          density="compact"
+          hide-details
+          :items="bitagapOptions"
+          item-title="text"
+          item-value="value"
+          :label="t('search.form.common.bitagap_group.label')"
+        />
+      </div>
+
       <template v-for="(section) in form.section" :key="`section-${section}`">
-        <v-row v-if="!isPrimarySection(section) && existsSectionFilters(section) && !showResults" density="comfortable">
-          <span class="section-search text-caption mb-2 text-primary" @click="toggleSectionDisplay(section)">
-            {{ t(`search.form.common.section.${section}`) }} <v-icon class="text-primary">{{ isSectionDisplayed(section) ? 'mdi-chevron-up' : 'mdi-chevron-down' }}</v-icon>
-          </span>
-        </v-row>
-        <v-row v-if="isSectionDisplayed(section)" density="comfortable" no-gutters>
+        <v-btn
+          v-if="!isPrimarySection(section) && existsSectionFilters(section)"
+          variant="text"
+          color="primary"
+          class="search-form__toggle"
+          :append-icon="isSectionDisplayed(section) ? 'mdi-chevron-up' : 'mdi-chevron-down'"
+          :aria-expanded="isSectionDisplayed(section)"
+          @click="toggleSectionDisplay(section)"
+        >
+          {{ t(`search.form.common.section.${section}`) }}
+        </v-btn>
+        <div v-if="isSectionDisplayed(section)" class="search-form__fields">
           <template v-for="(item, name) in getInputsBySection(section)" :key="'i-' + name">
-            <v-col
-              v-if="(item.active && !item.permanent && item.visible)"
-              cols="4"
-              class="px-2"
-            >
+            <template v-if="(item.active && !item.permanent && item.visible)">
               <search-util-text-field
                 v-if="item.type === 'text'"
                 v-model="item.value"
@@ -79,90 +111,56 @@
                 @update-begin-date="item.value['begin'] = $event"
                 @update-end-date="item.value['end'] = $event"
               />
-            </v-col>
+            </template>
           </template>
-        </v-row>
+        </div>
       </template>
-      <v-row density="comfortable">
-        <v-col cols="7">
-          <v-btn
-            v-if="!showResults"
-            ref="searchBtn"
-            class="mr-4"
-            elevation="2"
-            @click="search"
-          >
-            {{ t('search.button.search') }}
-          </v-btn>
-          <v-btn
-            v-if="showResults"
-            elevation="2"
-            class="mr-4"
-            :disabled="waitingResults"
-            @click="back"
-          >
-            {{ t('search.button.back') }}
-          </v-btn>
-          <v-btn
-            elevation="2"
-            class="mr-4"
-            :disabled="waitingResults"
-            @click="clear"
-          >
-            {{ t('search.button.clear') }}
-          </v-btn>
-          <v-btn
-            v-if="authStore.isLogged && !showResults"
-            color="primary"
-            class="mr-4"
-            elevation="2"
-            @click="goToCreate"
-          >
-            {{ t('search.button.create_item') }}
-          </v-btn>
-        </v-col>
-        <v-col cols="4" class="search-type">
-          <v-switch
-            v-model="searchType.value"
-            density="compact"
-            :disabled="searchType.disabled"
-            :label="searchType.value ? t('search.form.common.search_type.all_words') : t('search.form.common.search_type.any_word')"
-          />
-        </v-col>
-        <v-col cols="1">
-          <v-icon
-            color="primary"
-            @click="goToHelp()"
-          >
-            mdi-help-circle
-          </v-icon>
-        </v-col>
-      </v-row>
-    </v-container>
-  </v-form>
+
+      <div class="search-form__actions">
+        <v-btn
+          ref="searchBtn"
+          color="primary"
+          variant="flat"
+          size="large"
+          prepend-icon="mdi-magnify"
+          @click="search"
+        >
+          {{ t('search.button.search') }}
+        </v-btn>
+        <v-btn variant="text" size="large" @click="clear">
+          {{ t('search.button.clear') }}
+        </v-btn>
+        <v-radio-group
+          v-model="searchType.value"
+          class="inline-radios search-form__words"
+          inline
+          hide-details
+          density="compact"
+          :aria-label="t('search.form.common.search_type.label')"
+        >
+          <v-radio :value="true" :label="t('search.form.common.search_type.all_words')" />
+          <v-radio :value="false" :label="t('search.form.common.search_type.any_word')" />
+        </v-radio-group>
+      </div>
+    </v-form>
+  </div>
 </template>
 
 <script setup>
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { getActiveFilters, getEmptyValue } from '~/service/search-filters'
 import { useQueryStatusStore } from '~/stores/queryStatus'
-import { useAuthStore } from '~/stores/auth'
 
 const props = defineProps({
   table: { type: String, required: true },
-  form: { type: Object, default: null },
-  waitingResults: { type: Boolean, default: false }
+  form: { type: Object, default: null }
 })
 
-const emit = defineEmits(['on-search', 'back-search', 'clear-search', 'database-change'])
+const emit = defineEmits(['on-search', 'back-search', 'clear-search'])
 
-const { t, locale } = useI18n()
-const router = useRouter()
-const route = useRoute()
-const { $wikibase } = useNuxtApp()
+const { t } = useI18n()
 const queryStatusStore = useQueryStatusStore()
-const authStore = useAuthStore()
-const previousPathCookie = useCookie('previous-path', { path: '/', maxAge: 5 * 60 })
 const defaultBibliography = useDefaultBibliography()
 
 const searchGroup = reactive(props.form.input.group)
@@ -171,14 +169,24 @@ const bitagapGroup = reactive(props.form.input.bitagap_group)
 const filtersBySection = reactive(groupFiltersBySection(props.form))
 const showResults = ref(false)
 const isBitagapSelected = ref(false)
+const searchForm = ref(null)
 const searchBtn = ref(null)
 
 const groups = computed(() => [
-  'BETA',
-  'BITAGAP',
-  'BITECA',
+  { text: 'BETA', value: 'BETA', language: t('search.form.common.group.beta') },
+  { text: 'BITAGAP', value: 'BITAGAP', language: t('search.form.common.group.bitagap') },
+  { text: 'BITECA', value: 'BITECA', language: t('search.form.common.group.biteca') },
   { text: t('search.form.common.group_all.label'), value: 'ALL' }
 ])
+
+const activeFilters = computed(() => getActiveFilters(props.form))
+const groupText = computed(() => {
+  const group = groups.value.find(option => option.value === searchGroup.value)?.text
+  const subgroup = isBitagapSelected.value
+    ? bitagapOptions.value.find(option => option.value === bitagapGroup.value)?.text
+    : null
+  return subgroup ? `${group} (${subgroup})` : group
+})
 
 const bitagapOptions = computed(() => [
   { text: t('search.form.common.bitagap_group.options.all'), value: 'ALL' },
@@ -261,14 +269,20 @@ function existsSectionFilters (section) {
   return Object.values(props.form.input).some(item => item.section === section)
 }
 
+// Enter runs the search from anywhere in the form, except where the key has its own use: the
+// autocompletes (it picks an option), buttons and links. Fields outside the form, such as the
+// quick search of the site header, are not ours.
 function keyDownHandler (event) {
-  if (event.code === 'Enter') {
-    if (document.activeElement.id && document.activeElement.id.startsWith('auto')) {
-      return
-    }
-    searchBtn.value?.$el.focus()
-    search()
+  if (event.code !== 'Enter' || showResults.value) {
+    return
   }
+  const active = document.activeElement
+  const isOutside = active && active !== document.body && !searchForm.value?.$el.contains(active)
+  if (isOutside || active?.id?.startsWith('auto') || active?.closest('button, a')) {
+    return
+  }
+  searchBtn.value?.$el.focus()
+  search()
 }
 
 function search () {
@@ -287,6 +301,24 @@ function search () {
   emit('on-search', props.form)
 }
 
+// Drops one filter of an executed search and repeats it with the rest.
+function removeFilter (key) {
+  const item = props.form.input[key]
+  item.value = getEmptyValue(item)
+  if (activeFilters.value.length === 0) {
+    back()
+    return
+  }
+  queryStatusStore.setPage(1)
+  search()
+}
+
+function getFilterText ({ text, from, to }) {
+  if (text) return text
+  if (from && to) return `${from} – ${to}`
+  return from ? `${t('common.from')} ${from}` : `${t('common.to')} ${to}`
+}
+
 function back () {
   for (const key in props.form.input) {
     const item = props.form.input[key]
@@ -302,13 +334,7 @@ function back () {
 function clear () {
   for (const key in props.form.input) {
     const item = props.form.input[key]
-    if (item.type === 'date') {
-      item.value = {}
-    } else if (item.type === 'autocomplete') {
-      item.value = null
-    } else {
-      item.value = ''
-    }
+    item.value = getEmptyValue(item)
     item.visible = true
     item.disabled = false
   }
@@ -320,19 +346,6 @@ function clear () {
   calculateSectionsToDisplay()
   queryStatusStore.setForm(null)
   emit('clear-search')
-}
-
-function goToCreate () {
-  if (!authStore.isLogged) {
-    previousPathCookie.value = route.path
-    $wikibase.$oauth.step1()
-    return
-  }
-  router.push(`/item/${props.table}/create`)
-}
-
-function goToHelp () {
-  router.push(`../../wiki/${locale.value}_Help`)
 }
 
 function isFieldValueNotEmpty (item) {
@@ -354,7 +367,6 @@ function onGroupChange (newDatabase) {
     bitagapGroup.value = 'ALL'
   }
   saveDefaultBibliography(newDatabase)
-  emit('database-change', newDatabase)
 }
 
 function loadDefaultBibliography () {
@@ -375,19 +387,87 @@ defineExpose({ back })
 </script>
 
 <style scoped>
-.search-type {
-  margin-top: 0;
-  padding-top: 0;
+.search-form__scope {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 32px;
+  padding-block: 14px;
+  border-top: 1px solid var(--pb-line);
 }
-:deep(.v-radio-group .v-selection-control-group) {
-  margin-top: 0;
-  padding-top: 0;
+
+.search-form__subgroup {
+  flex: 0 1 200px;
 }
-:deep(.v-radio.v-selection-control) {
-  margin-right: 16px;
-  min-height: 32px;
+
+.search-form__fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
+  gap: 16px 20px;
+  padding-block: 8px 16px;
 }
-.section-search {
-  cursor: pointer;
+
+.search-form__toggle {
+  margin-inline-start: -16px;
+}
+
+.search-form__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding-top: 16px;
+  border-top: 1px solid var(--pb-line);
+}
+
+@media (min-width: 600px) {
+  .search-form__words {
+    margin-inline-start: 16px;
+  }
+}
+
+.search-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px 24px;
+  padding: 14px 16px;
+  background: var(--pb-panel);
+  border-radius: 6px;
+}
+
+.search-summary__filters {
+  display: flex;
+  flex: 1 1 340px;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  padding: 6px 0 0;
+  list-style: none;
+}
+
+.search-summary__filter {
+  overflow-wrap: anywhere;
+}
+
+.search-summary__label {
+  margin-inline-end: 4px;
+  color: var(--pb-ink-soft);
+}
+
+.search-summary__remove {
+  width: 24px;
+  height: 24px;
+  margin-top: -2px;
+}
+
+.search-summary__remove :deep(.v-icon) {
+  font-size: 16px;
+}
+
+.search-summary__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 </style>

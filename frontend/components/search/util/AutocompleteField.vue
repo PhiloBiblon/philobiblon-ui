@@ -3,7 +3,13 @@
     ref="autocompleteRef"
     v-model="internalValue"
     v-model:search="search"
+    variant="outlined"
     density="compact"
+    hide-details
+    clearable
+    persistent-clear
+    menu-icon=""
+    :label="label"
     v-bind="$attrs"
     :loading="loadingItems"
     :disabled="isDisabled"
@@ -14,36 +20,27 @@
     item-value="value"
     hide-select
     :menu-props="menuProps"
+    @focus="measureWidth"
   >
-    <template v-for="(_, slotName) in $slots" #[slotName]="slotData">
-      <slot :name="slotName" v-bind="slotData || {}" />
-    </template>
     <template #item="{ props: itemProps, item }">
       <v-list-item v-bind="itemProps" density="compact" :lines="item.value?.desc ? 'two' : 'one'">
         <template #title>
           <!-- eslint-disable-next-line vue/no-v-html -->
-          <span class="ac-item-title" v-html="$sanitize(item.text)" />
+          <span v-html="$sanitize(item.text)" />
         </template>
         <template #subtitle>
-          <span class="my-item-subtitle">{{ truncateDesc(item.value?.desc) }}</span>
+          {{ truncateDesc(item.value?.desc) }}
         </template>
       </v-list-item>
     </template>
-    <template #message="{ message }">
-      <v-tooltip content-class="hint-tooltip" location="bottom" open-delay="200">
-        <template #activator="{ props: tooltipProps }">
-          <!-- eslint-disable-next-line vue/no-v-html -->
-          <span v-bind="tooltipProps" v-html="message && message.length < hintMaxWidth ? $sanitize(message) : $sanitize(message).substring(0, hintMaxWidth) + '...'" />
-        </template>
-        <!-- eslint-disable-next-line vue/no-v-html -->
-        <span v-html="$sanitize(message)" />
-      </v-tooltip>
+    <template #append-inner>
+      <search-util-help-tooltip :text="hint" :label="label" />
     </template>
   </v-autocomplete>
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 defineOptions({ inheritAttrs: false })
@@ -55,7 +52,8 @@ const props = defineProps({
   database: { type: String, required: true },
   bitagapGroup: { type: String, required: true },
   autocomplete: { type: Object, default: null },
-  hintMaxWidth: { type: Number, default: 50 },
+  label: { type: String, default: '' },
+  hint: { type: String, default: '' },
   disabled: { type: Boolean, default: false }
 })
 
@@ -84,16 +82,13 @@ let retryCount = 0
 const inputWidth = ref(0)
 
 const menuProps = computed(() => ({
-  contentClass: 'search-ac-dropdown',
   ...(inputWidth.value ? { maxWidth: inputWidth.value, minWidth: inputWidth.value } : {})
 }))
 
-onMounted(() => {
-  const el = autocompleteRef.value?.$el
-  if (el) {
-    inputWidth.value = el.getBoundingClientRect().width || 0
-  }
-})
+// Measured on focus, not on mount: the field may be mounted hidden, and the window resized.
+function measureWidth () {
+  inputWidth.value = autocompleteRef.value?.$el?.getBoundingClientRect().width || 0
+}
 
 const checkNoDataText = computed(() => {
   if (indexLoading.value) {
@@ -214,15 +209,3 @@ function truncateDesc (desc) {
   return desc.substring(0, 100) + '...'
 }
 </script>
-
-<style scoped>
-:deep(.v-field--disabled .v-field__append-inner) {
-  display: none;
-}
-.my-item-subtitle {
-  font-weight: normal;
-  font-size: 0.8rem;
-  color: #666;
-  margin-top: 0px;
-}
-</style>
