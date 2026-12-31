@@ -4,8 +4,6 @@ export default {
     retry: 'Torna-ho a provar',
     label: 'Etiqueta',
     property: 'Propietat',
-    properties: 'Propietats',
-    per_page: 'per pàgina',
     value: 'Valor',
     no_data: 'No hi ha dades disponibles',
     type_to_search: 'Escriviu per cercar',
@@ -30,12 +28,15 @@ export default {
     remove: 'elimina',
     cancel: 'Cancel·lar',
     create: 'Crear',
-    items: 'elements',
     sort_ascending: 'Ascendent',
     sort_descending: 'Descendent',
     view_on_map: 'Mostra al mapa'
   },
   menu: {
+    label: 'Menú principal',
+    toggle: 'Obre o tanca el menú',
+    close_search: 'Tanca la cerca',
+    skip_to_content: 'Ves al contingut',
     item: {
       welcome: {
         label: 'Benvingut'
@@ -44,34 +45,44 @@ export default {
         label: 'Cercar',
         item: {
           texid: {
-            label: 'Obra'
+            label: 'Obra',
+            desc: 'Els textos i els seus autors'
           },
           libid: {
-            label: 'Biblioteca'
+            label: 'Biblioteca',
+            desc: 'Biblioteques i arxius que conserven les fonts'
           },
           insid: {
-            label: 'Institució'
+            label: 'Institució',
+            desc: 'Convents, ordes religiosos, universitats i altres entitats'
           },
           bioid: {
-            label: 'Persona'
+            label: 'Persona',
+            desc: 'Autors, traductors, copistes, impressors i posseïdors'
           },
           bibid: {
-            label: 'Referència'
+            label: 'Referència',
+            desc: 'Bibliografia secundària: llibres, articles i catàlegs'
           },
           manid: {
-            label: 'MsEd'
+            label: 'MsEd',
+            desc: 'Manuscrits i edicions impreses'
           },
           geoid: {
-            label: 'Geografia'
+            label: 'Geografia',
+            desc: 'Llocs relacionats amb els textos, les persones i els llibres'
           },
           subid: {
-            label: 'Assumpte'
+            label: 'Assumpte',
+            desc: 'Encapçalaments de matèria'
           },
           cnum: {
-            label: 'Testimoni textual'
+            label: 'Testimoni textual',
+            desc: 'Cada còpia conservada d\'una obra, manuscrita o impresa'
           },
           copid: {
-            label: 'Exemplar addicional'
+            label: 'Exemplar addicional',
+            desc: 'Altres exemplars conservats d\'una edició impresa'
           }
         }
       },
@@ -127,19 +138,25 @@ export default {
     }
   },
   welcome: {
-    title: 'Benvingut'
+    tagline: 'Textos en les llengües romàniques de la península Ibèrica, de l\'edat mitjana als inicis del Renaixement',
+    search_hint: 'Obres, persones, manuscrits, llocs… pel nom o per l\'ID de PhiloBiblon',
+    record_types: 'Cerca per tipus de registre'
   },
   search: {
     form: {
       common: {
         find_text: 'Cerca text',
         index_loading: 'Preparant les dades de cerca, pot trigar un moment…',
+        field_help: 'Ajuda: {field}',
         section: {
           advanced: 'Cerca avançada',
           external_description: 'Descripció externa'
         },
         group: {
-          label: 'Base de dades'
+          label: 'Base de dades',
+          beta: 'castellà',
+          bitagap: 'gallegoportuguès',
+          biteca: 'català'
         },
         group_all: {
           label: 'Tots'
@@ -185,6 +202,7 @@ export default {
           hint: 'Per cercar un nom personal com a <b>Autor</b> d\'un text a WORK, utilitzeu qualsevol forma del nom, original, traduït o variant. Per exemple, cerqueu "Benedictus", "Bento", "Benet" o "Benito".<br/>A totes les altres pàgines de cerca i en tots els altres camps, com ara persones (associades), autors de referències secundàries, anteriors propietaris, traductors, mecenes, copistes, editors, és a dir, per a qualsevol nom personal cercat en qualsevol camp que no sigui el d\'Author in WORK, utilitzeu la versió moderna del nom.<br/>Consell: per identificar la forma moderna d\'un nom. nom, cerca en PERSONA qualsevol forma de <b>Nom</b>, original, traduït, pseudònim, etc.'
         },
         search_type: {
+          label: 'Paraules que han de coincidir',
           all_words: 'Totes les paraules',
           any_word: 'Qualsevol paraula'
         }
@@ -546,12 +564,16 @@ export default {
     },
     button: {
       search: 'Cercar',
-      back: 'Enrera',
+      edit: 'Modifica la cerca',
+      new_search: 'Nova cerca',
+      remove_filter: 'Treu el filtre: {filter}',
       clear: 'Reinicia',
       create_item: 'Crear nou Element'
     },
     results: {
-      results: 'Resultats',
+      searching: 'S\'està cercant… les cerques grans poden trigar fins a un minut.',
+      range: 'Resultats {from}–{to} de {total}',
+      not_found_hint: 'Reviseu l\'ortografia, traieu algun filtre o cerqueu en totes les bibliografies.',
       subject: 'Matèria:',
       sort_by: 'Ordenar per:',
       sort_option: {
@@ -568,7 +590,23 @@ export default {
     description: 'Descripció',
     alias: 'Àlies',
     cnum_description: 'testimoni textual',
-    back: 'Torna',
+    loading: 'S\'està carregant el registre…',
+    back_to_results: 'Torna als resultats',
+    back_to_search: 'Cerca: {type}',
+    previous_result: 'Resultat anterior',
+    next_result: 'Resultat següent',
+    result_position: '{position} de {total}',
+    view_in_factgrid: 'Mostra a FactGrid',
+    on_this_page: 'En aquesta pàgina',
+    show_more: 'Mostra\'n {count} més',
+    show_all: 'Mostra\'ls tots ({count})',
+    show_details: 'Mostra els detalls',
+    notes_placeholder: 'Escriviu notes…',
+    mode: {
+      read: 'Lectura',
+      edit: 'Edició',
+      label: 'Mode de la pàgina'
+    },
     identifiers: 'Identificadors',
     related_items: 'Elements relacionats',
     notes: 'Notes',
@@ -581,8 +619,7 @@ export default {
     },
     create: {
       button: {
-        text: 'Crear element',
-        enabled: 'Crea un element nou'
+        text: 'Crear element'
       },
       calculating_new_pbid: 'Calculant nou PhiloBiblon ID ..'
     },
@@ -732,6 +769,10 @@ export default {
       deleted: "S'ha eliminat correctament"
     }
   },
+  error: {
+    not_found: 'No s\'ha trobat la pàgina',
+    home: 'Ves a la pàgina d\'inici'
+  },
   wiki: {
     search: {
       placeholder: 'Cercar en PhiloBiblon',
@@ -740,6 +781,12 @@ export default {
     }
   },
   footer: {
+    about: 'Sobre PhiloBiblon',
+    help: 'Ajuda',
+    resources: 'Recursos',
+    collaborate: 'Col·laboreu',
+    how_to_cite: 'Com citar PhiloBiblon',
+    bibliographies: 'Bibliografies',
     citation: 'Volum 2025, Número 1 (Gener) ISSN 1096-6609'
   }
 }

@@ -18,7 +18,8 @@
     "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
-    "@fontsource/roboto": "^5.2.10",
+    "@fontsource-variable/alegreya": "^6.0.2",
+    "@fontsource-variable/source-sans-3": "^6.0.2",
     "@kyvg/vue3-notification": "^3.4.2",
     "@mdi/font": "^7.4.47",
     "@nuxtjs/i18n": "^10",

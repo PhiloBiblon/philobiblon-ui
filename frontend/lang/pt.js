@@ -4,8 +4,6 @@ export default {
     retry: 'Tentar novamente',
     label: 'Etiqueta',
     property: 'Propiedade',
-    properties: 'Propriedades',
-    per_page: 'por página',
     value: 'Valor',
     no_data: 'Nenhum dado disponível',
     type_to_search: 'Escreva para pesquisar',
@@ -31,12 +29,15 @@ export default {
     remove: 'remover',
     cancel: 'Cancelar',
     create: 'Criar',
-    items: 'unid',
     sort_ascending: 'Ascendente',
     sort_descending: 'Descendente',
     view_on_map: 'Ver no mapa'
   },
   menu: {
+    label: 'Menu principal',
+    toggle: 'Abrir ou fechar o menu',
+    close_search: 'Fechar a pesquisa',
+    skip_to_content: 'Ir para o conteúdo',
     item: {
       welcome: {
         label: 'Bem-vindo'
@@ -45,34 +46,44 @@ export default {
         label: 'Pesquisar',
         item: {
           texid: {
-            label: 'Obra'
+            label: 'Obra',
+            desc: 'Os textos e os seus autores'
           },
           libid: {
-            label: 'Biblioteca'
+            label: 'Biblioteca',
+            desc: 'Bibliotecas e arquivos que conservam as fontes'
           },
           insid: {
-            label: 'Instituição'
+            label: 'Instituição',
+            desc: 'Conventos, ordens religiosas, universidades e outras entidades'
           },
           bioid: {
-            label: 'Pessoa'
+            label: 'Pessoa',
+            desc: 'Autores, tradutores, copistas, impressores e possuidores'
           },
           bibid: {
-            label: 'Referência'
+            label: 'Referência',
+            desc: 'Bibliografia secundária: livros, artigos e catálogos'
           },
           manid: {
-            label: 'MsEd'
+            label: 'MsEd',
+            desc: 'Manuscritos e edições impressas'
           },
           geoid: {
-            label: 'Geografia'
+            label: 'Geografia',
+            desc: 'Lugares relacionados com os textos, as pessoas e os livros'
           },
           subid: {
-            label: 'Assunto'
+            label: 'Assunto',
+            desc: 'Cabeçalhos de assunto'
           },
           cnum: {
-            label: 'Testemunho textual'
+            label: 'Testemunho textual',
+            desc: 'Cada cópia conservada de uma obra, manuscrita ou impressa'
           },
           copid: {
-            label: 'Cópia adicional'
+            label: 'Cópia adicional',
+            desc: 'Outros exemplares conservados de uma edição impressa'
           }
         }
       },
@@ -128,19 +139,25 @@ export default {
     }
   },
   welcome: {
-    title: 'Bem-vindo'
+    tagline: 'Textos nas línguas românicas da Península Ibérica, da Idade Média ao início do Renascimento',
+    search_hint: 'Obras, pessoas, manuscritos, lugares… pelo nome ou pelo ID de PhiloBiblon',
+    record_types: 'Pesquisar por tipo de registo'
   },
   search: {
     form: {
       common: {
         find_text: 'Encontrar texto',
         index_loading: 'A preparar os dados de busca, pode demorar um momento…',
+        field_help: 'Ajuda: {field}',
         section: {
           advanced: 'Busca avançada',
           external_description: 'Descrição externa'
         },
         group: {
-          label: 'Banco de dados'
+          label: 'Banco de dados',
+          beta: 'castelhano',
+          bitagap: 'galego-português',
+          biteca: 'catalão'
         },
         group_all: {
           label: 'Todos'
@@ -186,6 +203,7 @@ export default {
           hint: 'Para procurar um nome pessoal como <b>Autor</b> de um texto em TRABALHO, utilize qualquer forma de nome, original, traduzido ou uma variante. Por exemplo, pesquise por “Benedictus”, “Bento”, “Benet” ou “Benito.”<br/>Em todas as outras páginas de pesquisa e em todos os outros campos, como pessoas (associadas), autores de referências secundárias, anteriores proprietários, tradutores, patronos, copistas, editores, isto é, para qualquer nome pessoal pesquisado em qualquer campo que não seja o do Autor em WORK, utilize a versão moderna do nome. <br/>Dica: para identificar a forma moderna de um nome, pesquise em PERSON para qualquer formulário em <b>Name</b>, original, traduzido, pseudónimo, etc.'
         },
         search_type: {
+          label: 'Palavras que devem coincidir',
           all_words: 'Todas as palavras ',
           any_word: 'Qualquer palavra'
         }
@@ -546,12 +564,16 @@ export default {
     },
     button: {
       search: 'Pesquisar',
-      back: 'De volta',
+      edit: 'Modificar a pesquisa',
+      new_search: 'Nova pesquisa',
+      remove_filter: 'Remover o filtro: {filter}',
       clear: 'Reiniciar',
       create_item: 'Criar novo Elemento'
     },
     results: {
-      results: 'Resultados',
+      searching: 'A pesquisar… as pesquisas grandes podem demorar até um minuto.',
+      range: 'Resultados {from}–{to} de {total}',
+      not_found_hint: 'Verifique a ortografia, remova algum filtro ou pesquise em todas as bibliografias.',
       subject: 'Assunto:',
       sort_by: 'Organizar por:',
       sort_option: {
@@ -568,7 +590,23 @@ export default {
     description: 'Descrição',
     alias: 'Pseudónimo',
     cnum_description: 'testemunho textual',
-    back: 'Volte',
+    loading: 'A carregar o registo…',
+    back_to_results: 'Voltar aos resultados',
+    back_to_search: 'Pesquisar: {type}',
+    previous_result: 'Resultado anterior',
+    next_result: 'Resultado seguinte',
+    result_position: '{position} de {total}',
+    view_in_factgrid: 'Ver no FactGrid',
+    on_this_page: 'Nesta página',
+    show_more: 'Mostrar mais {count}',
+    show_all: 'Mostrar todos ({count})',
+    show_details: 'Mostrar os detalhes',
+    notes_placeholder: 'Escreva notas…',
+    mode: {
+      read: 'Leitura',
+      edit: 'Edição',
+      label: 'Modo da página'
+    },
     identifiers: 'Identificadores',
     related_items: 'Itens relacionados',
     notes: 'Notas',
@@ -581,8 +619,7 @@ export default {
     },
     create: {
       button: {
-        text: 'Criar elemento',
-        enabled: 'Criar um novo item'
+        text: 'Criar elemento'
       },
       calculating_new_pbid: 'Calculando o novo ID PhiloBiblon ..'
     },
@@ -732,6 +769,10 @@ export default {
       deleted: 'Eliminado com sucesso'
     }
   },
+  error: {
+    not_found: 'Página não encontrada',
+    home: 'Ir para a página inicial'
+  },
   wiki: {
     search: {
       placeholder: 'Pesquisar em PhiloBiblon',
@@ -740,6 +781,12 @@ export default {
     }
   },
   footer: {
+    about: 'Sobre o PhiloBiblon',
+    help: 'Ajuda',
+    resources: 'Recursos',
+    collaborate: 'Colabore',
+    how_to_cite: 'Como citar o PhiloBiblon',
+    bibliographies: 'Bibliografias',
     citation: 'Volume 2025, Número 1 (Janeiro) ISSN 1096-6609'
   }
 }
