@@ -1,5 +1,7 @@
 <template>
-  <div v-if="!loadingContent" class="notes">
+  <!-- Without the editor: saving it empty would replace the notes that could not be read -->
+  <item-util-load-error v-if="loadError" @retry="load" />
+  <div v-else-if="!loadingContent" class="notes">
     <!-- eslint-disable-next-line vue/no-v-html -->
     <div v-if="!isEditing && contentView" class="prose notes__text" v-html="contentView" />
     <item-util-edit-quill-field v-else-if="isEditing" :save="editValue" :value="content?.value" />
@@ -22,23 +24,31 @@ const { notifyError } = useNotifyError()
 const config = useRuntimeConfig().public
 
 const content = ref(null)
-const loadingContent = ref(false)
+const loadingContent = ref(true)
+const loadError = ref(false)
 
 const isEditing = useItemEditing()
 const contentView = computed(() => $sanitize(content.value?.value))
 
-onMounted(async () => {
+onMounted(load)
+
+async function load () {
   loadingContent.value = true
+  loadError.value = false
   try {
     content.value = await $wikibase.getDiscussionPage(props.itemId)
     emit('has-notes', !!content.value?.value)
     if (content.value?.value) {
       content.value.value = convertWikiLinksToHtml(content.value.value)
     }
+  } catch (error) {
+    console.error(error)
+    loadError.value = true
+    emit('has-notes', true)
   } finally {
     loadingContent.value = false
   }
-})
+}
 
 async function editValue (value) {
   try {

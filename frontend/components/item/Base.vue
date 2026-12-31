@@ -1,6 +1,7 @@
 <template>
   <div class="wrap">
-    <item-skeleton v-if="!showItem" />
+    <item-util-load-error v-if="loadError && !showItem" class="my-8" @retry="getEntity(true)" />
+    <item-skeleton v-else-if="!showItem" />
     <template v-else>
       <div class="item-trail">
         <NuxtLink :to="localePath(`/search/${table}/query`)" class="item-trail__back">
@@ -77,7 +78,8 @@
         </details>
         <!-- The parts of an item choose fields or values when they are created -->
         <div :key="isEditing ? 'edit' : 'read'" class="item-record">
-          <item-skeleton v-if="!claimsLoaded" :header="false" />
+          <item-util-load-error v-if="loadError" @retry="getEntity(true)" />
+          <item-skeleton v-else-if="!claimsLoaded" :header="false" />
           <item-claims v-else anchors :table="table" :item="item" :claims="claimsOrdered" :template-claims="templateClaims" />
           <!-- These load meanwhile, out of sight: the statements would push them down -->
           <div v-show="claimsLoaded">
@@ -137,6 +139,7 @@ const label = ref(null)
 const description = ref(null)
 const showItem = ref(false)
 const claimsLoaded = ref(false)
+const loadError = ref(false)
 const claimsOrdered = ref([])
 const externalIdClaims = ref([])
 const templateClaims = ref([])
@@ -214,8 +217,10 @@ function setRelated ({ groups, failed }) {
 
 async function getEntity (refresh = false) {
   const requestId = ++lastRequestId
+  showItem.value = false
+  claimsLoaded.value = false
+  loadError.value = false
   try {
-    showItem.value = false
     const entity = refresh
       ? await $wikibase.getEntity(props.id, locale.value, true)
       : props.entity ?? await $wikibase.getEntity(props.id, locale.value)
@@ -226,14 +231,19 @@ async function getEntity (refresh = false) {
     currentRecordStore.set({ database: props.database, table: props.table })
     claimsOrdered.value = []
     externalIdClaims.value = []
-    claimsLoaded.value = false
     showItem.value = true
     // Load every property the page needs in batches, so the per-claim lookups hit the cache
     await $wikibase.prefetchProperties(collectPropertyIds(entity.claims))
     if (requestId !== lastRequestId) return
     await handleClaims(entity, requestId)
   } catch (err) {
-    notifyError(err)
+    if (requestId !== lastRequestId) return
+    if (claimsLoaded.value) {
+      notifyError(err)
+    } else {
+      console.error(err)
+      loadError.value = true
+    }
   }
 }
 

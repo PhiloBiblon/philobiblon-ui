@@ -7,6 +7,7 @@
     <div class="wrap wiki">
       <!-- eslint-disable-next-line vue/no-v-html -->
       <article v-if="contentToView" class="prose" v-html="contentToView" />
+      <item-util-load-error v-else-if="loadError" @retry="load" />
       <v-skeleton-loader v-else-if="loading" class="prose" type="heading, paragraph, paragraph, paragraph" />
     </div>
   </div>
@@ -18,7 +19,6 @@ import { useI18n } from 'vue-i18n'
 
 const { $wikibase, $sanitize } = useNuxtApp()
 const { locale } = useI18n()
-const { notifyError } = useNotifyError()
 const route = useRoute()
 const localePath = useLocalePath()
 const baseURL = useRuntimeConfig().app.baseURL.replace(/\/$/, '')
@@ -27,6 +27,7 @@ const pageName = route.params.page
 const wikiPage = getWikiPage(pageName)
 const contentToView = ref(null)
 const loading = ref(true)
+const loadError = ref(false)
 
 const isHome = computed(() => removeLocalePrefix(pageName) === 'Welcome')
 
@@ -37,16 +38,21 @@ useHead({
     : new DOMParser().parseFromString(contentToView.value, 'text/html').querySelector('h1')?.textContent
 })
 
-onMounted(async () => {
+onMounted(load)
+
+async function load () {
+  loading.value = true
+  loadError.value = false
   try {
     const html = await $wikibase.getWikibasePage(wikiPage).then(contentPage)
     contentToView.value = prepareContent(html)
-  } catch (err) {
-    notifyError(err)
+  } catch (error) {
+    console.error(error)
+    loadError.value = true
   } finally {
     loading.value = false
   }
-})
+}
 
 function prepareContent (html) {
   return $sanitize(html)

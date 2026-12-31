@@ -15,6 +15,18 @@
     />
   </div>
   <div v-else-if="loading" class="value-loading" />
+  <v-btn
+    v-else-if="loadError"
+    variant="text"
+    color="primary"
+    size="small"
+    prepend-icon="mdi-refresh"
+    class="ms-n2"
+    :title="t('messages.error.sparql_failed')"
+    @click="load"
+  >
+    {{ t('common.retry') }}
+  </v-btn>
 </template>
 
 <script setup>
@@ -56,14 +68,19 @@ const props = defineProps({
 const emit = defineEmits(['on-blur', 'new-value', 'delete-claim', 'delete-qualifier', 'create-reference', 'delete-reference'])
 
 const { $notification, $wikibase } = useNuxtApp()
-const { locale } = useI18n()
+const { t, locale } = useI18n()
 const authStore = useAuthStore()
 
 const valueToView = ref(null)
 const loading = ref(true)
+const loadError = ref(false)
 const isEditable = computed(() => props.mode === 'edit')
 
-onMounted(async () => {
+onMounted(load)
+
+async function load () {
+  loading.value = true
+  loadError.value = false
   try {
     const result = await $wikibase.getWbValue(
       props.value.property,
@@ -76,10 +93,13 @@ onMounted(async () => {
       result.property = props.value.property
     }
     valueToView.value = result
+  } catch (error) {
+    console.error(error)
+    loadError.value = true
   } finally {
     loading.value = false
   }
-})
+}
 
 function editValue (editableData) {
   if (!editableData.validation.valid ||

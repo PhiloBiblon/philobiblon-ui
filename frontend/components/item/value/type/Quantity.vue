@@ -65,8 +65,14 @@ onMounted(async () => {
   if (valueToView_?.value?.unit) {
     unitItemId.value = extractItemNumber(valueToView_.value.unit)
     if (unitItemId.value !== '1') {
-      const entity = await $wikibase.getEntity(unitItemId.value, locale.value)
-      unitLabel.value = $wikibase.getValueByLang(entity.labels, locale.value)
+      try {
+        const entity = await $wikibase.getEntity(unitItemId.value, locale.value)
+        unitLabel.value = $wikibase.getValueByLang(entity.labels, locale.value)
+      } catch (error) {
+        // The amount alone would mislead: show at least the id of its unit
+        console.error(error)
+        unitLabel.value = { value: unitItemId.value, language: locale.value }
+      }
       setUnitOptions()
     }
   }

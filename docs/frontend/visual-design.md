@@ -82,7 +82,9 @@ the record header read them from there.
 
 - **Waiting**: show the shape of what is coming (skeleton) or a line of text next to it, never a
   full-page spinner.
-- **Errors**: where the content should be, saying what failed and offering a retry.
+- **Errors**: where the content should be, saying what failed and offering a retry. "Not found" is
+  only for what FactGrid says does not exist. Never show an empty editor for something that could not
+  be read: saving it would replace what is there.
 - **Buttons**: one solid red button per screen (Search, Create). An icon-only button always has a
   tooltip and an `aria-label`.
 - **Text**: every string in the five files of `frontend/lang/`, in sentence case. Say what the button

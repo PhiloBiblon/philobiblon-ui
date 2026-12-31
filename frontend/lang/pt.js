@@ -611,8 +611,8 @@ export default {
     related_items: 'Itens relacionados',
     notes: 'Notas',
     messages: {
-      invalid_id: 'Identificador non válido.',
-      not_found: 'Non atopado.',
+      invalid_id: 'Identificador inválido.',
+      not_found: 'Não encontrado.',
       load_after_create_failed: 'O item foi criado com sucesso, mas houve um problema ao carregá-lo. Tente atualizar em alguns segundos.',
       invalid_url: 'Por favor preencha um URL válido!',
       invalid_coordinates: 'Por favor preencha coordenadas válidas em graus decimais, p. ex. 41.3874, 2.1686'
