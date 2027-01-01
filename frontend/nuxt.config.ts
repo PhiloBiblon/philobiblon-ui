@@ -1,11 +1,13 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
 import { en as vuetifyEn, ca as vuetifyCa, es as vuetifyEs, pt as vuetifyPt } from 'vuetify/locale'
 
+const baseURL = process.env.BASE_URL || '/'
+
 export default defineNuxtConfig({
   ssr: false,
 
   app: {
-    baseURL: process.env.BASE_URL || '/',
+    baseURL,
     head: {
       title: 'PhiloBiblon',
       htmlAttrs: {
@@ -19,7 +21,8 @@ export default defineNuxtConfig({
         { name: 'format-detection', content: 'telephone=no' }
       ],
       link: [
-        { rel: 'icon', type: 'image/x-icon', href: '/favicon.ico' }
+        // Nuxt does not add the base path to these links.
+        { rel: 'icon', type: 'image/x-icon', href: `${baseURL.replace(/\/?$/, '/')}favicon.ico` }
       ]
     }
   },

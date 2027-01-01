@@ -31,6 +31,9 @@ same red as `primary`.
 
 Both are bundled with the app (`@fontsource-variable/*`): nothing is requested from other sites.
 
+The icon of the site (`public/favicon.ico`) is the white "Ph" of the header on its red (`#b71c1c`), in
+Alegreya: weight 800 at 16 px, to be readable in a tab, and 700 at 32 and 48 px.
+
 ## Layout
 
 - `layouts/default.vue`: red bar with the quick search, side menu (a drawer below 1145 px), footer.
