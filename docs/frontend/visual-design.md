@@ -34,7 +34,8 @@ Both are bundled with the app (`@fontsource-variable/*`): nothing is requested f
 ## Layout
 
 - `layouts/default.vue`: red bar with the quick search, record types at the side (a drawer below
-  960 px), footer.
+  960 px), footer. On search and item pages the footer is a single line (`compact`): copyright,
+  privacy policy and version.
 - `.wrap` centres the content (1280 px at most) and sets the side margins. Pages use it instead of
   `v-container`.
 - `<page-heading>` is the heading of a page: title, one line of description, and buttons in its slot.

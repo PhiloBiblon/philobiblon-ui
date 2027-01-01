@@ -1,7 +1,7 @@
 <template>
-  <footer class="site-footer">
+  <footer class="site-footer" :class="{ 'site-footer--compact': compact }">
     <div class="wrap">
-      <div class="site-footer__top">
+      <div v-if="!compact" class="site-footer__top">
         <div class="site-footer__project">
           <a class="site-footer__blog" href="https://philoblog.hypotheses.org/" target="_blank" rel="noopener">
             Philo<b>Blog</b>
@@ -32,7 +32,7 @@
         </nav>
       </div>
 
-      <div class="site-footer__partners">
+      <div v-if="!compact" class="site-footer__partners">
         <a
           v-for="partner in partners"
           :key="partner.name"
@@ -45,7 +45,7 @@
       </div>
 
       <div class="site-footer__legal">
-        <span>&copy; {{ new Date().getFullYear() }} PhiloBiblon. {{ t('footer.citation') }}</span>
+        <span>&copy; {{ new Date().getFullYear() }} PhiloBiblon<template v-if="!compact">. {{ t('footer.citation') }}</template></span>
         <span class="site-footer__legal-end">
           <v-tooltip location="top" max-width="420">
             <template #activator="{ props: tooltipProps }">
@@ -68,6 +68,11 @@ import BlueskyIcon from '~/components/icons/social/BlueskyIcon.vue'
 import InstagramIcon from '~/components/icons/social/InstagramIcon.vue'
 import MastodonIcon from '~/components/icons/social/MastodonIcon.vue'
 import YoutubeIcon from '~/components/icons/social/YoutubeIcon.vue'
+
+defineProps({
+  // A single line: copyright, privacy policy and version.
+  compact: { type: Boolean, default: false }
+})
 
 const { t } = useI18n()
 const config = useRuntimeConfig().public
@@ -207,6 +212,15 @@ const partners = [
 .site-footer__legal-end {
   display: flex;
   gap: 24px;
+}
+
+.site-footer--compact {
+  margin-top: 48px;
+  padding-block: 14px;
+}
+
+.site-footer--compact .site-footer__legal {
+  margin-top: 0;
 }
 
 @media (max-width: 759px) {

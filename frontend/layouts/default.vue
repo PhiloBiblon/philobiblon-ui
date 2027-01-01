@@ -105,7 +105,7 @@
       <div id="content" class="page" tabindex="-1">
         <slot />
       </div>
-      <philo-footer />
+      <philo-footer :compact="isWorkPage" />
     </v-main>
   </v-app>
 </template>
@@ -143,6 +143,8 @@ watch(() => route.path, () => { isSearchOpen.value = false })
 const username = computed(() => authStore.username || '')
 // The home page has its own, larger search field.
 const isHome = computed(() => /\/wiki\/([a-z]{2}_)?Welcome$/.test(route.path))
+// Searches and items are for working with the data: there the footer is a single line.
+const isWorkPage = computed(() => /\/(search|item)\//.test(route.path))
 
 // The record type of the page. The menu marks it on item pages too, whose type is only
 // known once the item is loaded.
