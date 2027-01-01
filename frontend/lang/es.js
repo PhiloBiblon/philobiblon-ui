@@ -120,6 +120,21 @@ export default {
             label: 'Ejemplar adicional'
           }
         }
+      },
+      help: {
+        label: 'Ayuda'
+      },
+      resources: {
+        label: 'Recursos'
+      },
+      how_to_cite: {
+        label: 'Cómo citar PhiloBiblon'
+      },
+      collaborate: {
+        label: 'Colabore'
+      },
+      about: {
+        label: 'Acerca de PhiloBiblon'
       }
     }
   },
@@ -781,11 +796,6 @@ export default {
     }
   },
   footer: {
-    about: 'Acerca de PhiloBiblon',
-    help: 'Ayuda',
-    resources: 'Recursos',
-    collaborate: 'Colabore',
-    how_to_cite: 'Cómo citar PhiloBiblon',
     bibliographies: 'Bibliografías',
     citation: 'Volumen 2025, Número 1 (Enero) ISSN 1096-6609'
   }

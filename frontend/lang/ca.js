@@ -117,9 +117,24 @@ export default {
             label: 'Testimoni textual'
           },
           copid: {
-            label: 'Exemplar adicional'
+            label: 'Exemplar addicional'
           }
         }
+      },
+      help: {
+        label: 'Ajuda'
+      },
+      resources: {
+        label: 'Recursos'
+      },
+      how_to_cite: {
+        label: 'Com citar PhiloBiblon'
+      },
+      collaborate: {
+        label: 'Col·laboreu'
+      },
+      about: {
+        label: 'Sobre PhiloBiblon'
       }
     }
   },
@@ -781,11 +796,6 @@ export default {
     }
   },
   footer: {
-    about: 'Sobre PhiloBiblon',
-    help: 'Ajuda',
-    resources: 'Recursos',
-    collaborate: 'Col·laboreu',
-    how_to_cite: 'Com citar PhiloBiblon',
     bibliographies: 'Bibliografies',
     citation: 'Volum 2025, Número 1 (Gener) ISSN 1096-6609'
   }

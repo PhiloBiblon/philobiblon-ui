@@ -89,14 +89,11 @@
         </v-list-group>
         <v-divider class="my-3" />
         <v-list-item
-          :to="localePath('/wiki/Help')"
-          prepend-icon="mdi-help-circle-outline"
-          :title="t('footer.help')"
-        />
-        <v-list-item
-          :to="localePath('/wiki/About')"
-          prepend-icon="mdi-information-outline"
-          :title="t('footer.about')"
+          v-for="item in PROJECT_PAGES"
+          :key="item.id"
+          :to="localePath(item.path)"
+          :prepend-icon="item.icon"
+          :title="t(`menu.item.${item.id}.label`)"
         />
       </v-list>
     </v-navigation-drawer>
@@ -117,6 +114,15 @@ import { useDisplay } from 'vuetify'
 import { RECORD_TYPES } from '~/service/record-types'
 import { useAuthStore } from '~/stores/auth'
 import { useCurrentRecordStore } from '~/stores/currentRecord'
+
+// Pages about the project: their content is in the FactGrid wiki.
+const PROJECT_PAGES = [
+  { id: 'help', path: '/wiki/Help', icon: 'mdi-help-circle-outline' },
+  { id: 'resources', path: '/wiki/Resources', icon: 'mdi-link-variant' },
+  { id: 'how_to_cite', path: '/wiki/Citation', icon: 'mdi-comment-quote-outline' },
+  { id: 'collaborate', path: '/wiki/Collaborate', icon: 'mdi-handshake-outline' },
+  { id: 'about', path: '/wiki/About', icon: 'mdi-information-outline' }
+]
 
 const { $notification, $wikibase } = useNuxtApp()
 const { t } = useI18n()
@@ -283,6 +289,14 @@ function logout () {
 
 .site-nav__group :deep(.v-list-group__items .v-list-item) {
   padding-inline-start: 44px !important;
+}
+
+/* On a laptop the entries get closer, so that the whole menu is in view. */
+@media (pointer: fine) and (max-height: 880px) {
+  .site-nav :deep(.v-list-item) {
+    min-height: 35px;
+    margin-top: 0;
+  }
 }
 
 @media (max-width: 599px) {

@@ -120,6 +120,21 @@ export default {
             label: 'Copia adicional'
           }
         }
+      },
+      help: {
+        label: 'Axuda'
+      },
+      resources: {
+        label: 'Recursos'
+      },
+      how_to_cite: {
+        label: 'Como citar PhiloBiblon'
+      },
+      collaborate: {
+        label: 'Colabore'
+      },
+      about: {
+        label: 'Acerca de PhiloBiblon'
       }
     }
   },
@@ -781,11 +796,6 @@ export default {
     }
   },
   footer: {
-    about: 'Acerca de PhiloBiblon',
-    help: 'Axuda',
-    resources: 'Recursos',
-    collaborate: 'Colabore',
-    how_to_cite: 'Como citar PhiloBiblon',
     bibliographies: 'Bibliografías',
     citation: 'Volume 2025, Número 1 (Xaneiro) ISSN 1096-6609'
   }

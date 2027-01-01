@@ -5,7 +5,7 @@
       :subtitle="t(`menu.item.search.item.${table}.desc`)"
     >
       <v-btn variant="text" prepend-icon="mdi-help-circle-outline" :to="localePath('/wiki/Help')">
-        {{ t('footer.help') }}
+        {{ t('menu.item.help.label') }}
       </v-btn>
       <v-btn
         v-if="authStore.isLogged"

@@ -20,11 +20,6 @@
             </a>
           </div>
         </div>
-        <nav class="site-footer__links" aria-label="PhiloBiblon">
-          <NuxtLink v-for="link in projectLinks" :key="link.path" :to="localePath(link.path)">
-            {{ t(link.label) }}
-          </NuxtLink>
-        </nav>
         <nav class="site-footer__links" :aria-label="t('footer.bibliographies')">
           <NuxtLink v-for="link in bibliographyLinks" :key="link.path" :to="localePath(link.path)">
             {{ link.label }}
@@ -79,14 +74,6 @@ const config = useRuntimeConfig().public
 const baseURL = useRuntimeConfig().app.baseURL.replace(/\/$/, '')
 const localePath = useLocalePath()
 
-const projectLinks = [
-  { label: 'footer.about', path: '/wiki/About' },
-  { label: 'footer.help', path: '/wiki/Help' },
-  { label: 'footer.resources', path: '/wiki/Resources' },
-  { label: 'footer.collaborate', path: '/wiki/Collaborate' },
-  { label: 'footer.how_to_cite', path: '/wiki/Citation' }
-]
-
 const bibliographyLinks = [
   { label: 'BETA', path: '/wiki/Beta' },
   { label: 'BIPA', path: '/wiki/Bipa' },
@@ -133,10 +120,25 @@ const partners = [
   background: none;
 }
 
+.site-footer__top,
+.site-footer__project,
+.site-footer__links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
 .site-footer__top {
-  display: grid;
-  grid-template-columns: minmax(180px, 1fr) minmax(0, 2fr) minmax(0, 1fr);
-  gap: 24px 40px;
+  justify-content: space-between;
+  gap: 12px 40px;
+}
+
+.site-footer__project {
+  gap: 4px 20px;
+}
+
+.site-footer__links {
+  gap: 4px 28px;
 }
 
 .site-footer__blog {
@@ -153,7 +155,6 @@ const partners = [
 .site-footer__social {
   display: flex;
   gap: 4px;
-  margin: 8px 0 0 -8px;
 }
 
 .site-footer__social a {
@@ -166,17 +167,6 @@ const partners = [
 .site-footer__social :deep(svg) {
   width: 24px;
   height: 24px;
-}
-
-.site-footer__links {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
-  align-content: start;
-  gap: 2px 24px;
-}
-
-.site-footer__links:last-child {
-  grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
 }
 
 .site-footer__links a {
@@ -224,14 +214,6 @@ const partners = [
 }
 
 @media (max-width: 759px) {
-  .site-footer__top {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .site-footer__links {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
   .site-footer__partners {
     justify-content: flex-start;
   }
