@@ -225,6 +225,11 @@ async function getEntity (refresh = false) {
       ? await $wikibase.getEntity(props.id, locale.value, true)
       : props.entity ?? await $wikibase.getEntity(props.id, locale.value)
     if (requestId !== lastRequestId) return
+    if (refresh) {
+      // The fresh claims may now hold what a template row was for: compute the rows again
+      templateClaims.value = []
+      templateClaimsRequested = false
+    }
     item.value = entity
     label.value = await $wikibase.getValueByLang(entity.labels, locale.value)
     description.value = await $wikibase.getValueByLang(entity.descriptions, locale.value)

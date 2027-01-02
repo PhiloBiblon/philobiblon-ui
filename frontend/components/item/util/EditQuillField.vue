@@ -51,7 +51,7 @@ function insertCustomButtons () {
 
   if (toolbar) {
     // Quill names its buttons for screen readers, except this menu
-    toolbar.querySelector('.ql-align .ql-picker-label')?.setAttribute('aria-label', 'align')
+    toolbar.querySelector('.ql-align .ql-picker-label')?.setAttribute('aria-label', t('item.notes_align'))
 
     const customButtonsContainer = document.createElement('div')
     customButtonsContainer.classList.add('custom-buttons-container')

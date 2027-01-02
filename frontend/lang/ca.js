@@ -617,6 +617,7 @@ export default {
     show_all: 'Mostra\'ls tots ({count})',
     show_details: 'Mostra els detalls',
     notes_placeholder: 'Escriviu notes…',
+    notes_align: 'Alineació',
     mode: {
       read: 'Lectura',
       edit: 'Edició',

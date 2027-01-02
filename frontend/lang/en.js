@@ -619,6 +619,7 @@ export default {
     show_all: 'Show all ({count})',
     show_details: 'Show details',
     notes_placeholder: 'Write notes…',
+    notes_align: 'Alignment',
     mode: {
       read: 'Read',
       edit: 'Edit',
