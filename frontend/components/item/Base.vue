@@ -203,7 +203,9 @@ onMounted(async () => {
 
 function goToResult (id) {
   queryStatusStore.setLastItem(id)
-  router.push(localePath({ path: `/item/${id}`, query: { database: props.database, table: props.table } }))
+  // The bibliography of the search (maybe ALL), not the one resolved for this item
+  const database = queryStatusStore.form?.input?.group?.value || 'ALL'
+  router.push(localePath({ path: `/item/${id}`, query: { database, table: props.table } }))
 }
 
 function formatNumber (number) {
