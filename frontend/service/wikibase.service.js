@@ -521,9 +521,9 @@ export class WikibaseService {
     }
   }
 
-  getWikibasePage (pageName) {
+  getWikibasePage (pageName, bypassCache = false) {
     const url = `${this.joinUrl(this.$config.apiBaseUrl, 'w/api.php')}?action=parse&page=${pageName}&prop=wikitext&formatversion=2&format=json`
-    return this.wbFetcher(url)
+    return this.wbFetcher(url, bypassCache)
   }
 
   wbFetcher (url, bypassCache = false) {
@@ -915,8 +915,8 @@ export class WikibaseService {
     }
   }
 
-  async getDiscussionPage (itemId) {
-    const data = await this.getWikibasePage(`Item_talk:${itemId}`)
+  async getDiscussionPage (itemId, bypassCache = false) {
+    const data = await this.getWikibasePage(`Item_talk:${itemId}`, bypassCache)
     return { title: data.parse?.title, value: data.parse?.wikitext }
   }
 

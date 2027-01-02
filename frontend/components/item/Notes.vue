@@ -36,7 +36,7 @@ async function load () {
   loadingContent.value = true
   loadError.value = false
   try {
-    content.value = await $wikibase.getDiscussionPage(props.itemId)
+    content.value = await $wikibase.getDiscussionPage(props.itemId, true)
     emit('has-notes', !!content.value?.value)
     if (content.value?.value) {
       content.value.value = convertWikiLinksToHtml(content.value.value)
