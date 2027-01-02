@@ -29,6 +29,7 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { GLOBAL_SEARCH_VARS } from '~/service/query.templates'
+import { exactIdFirst } from '~/service/quick-search'
 
 defineProps({
   // 'bar' in the site header, 'hero' on the home page
@@ -106,13 +107,6 @@ async function searchItems (query) {
   } finally {
     if (requestId === lastRequestId) loading.value = false
   }
-}
-
-// The search ranks by text: a record looked up by its whole PhiloBiblon ID goes on top.
-function exactIdFirst (results, query) {
-  const id = query.trim().toLowerCase()
-  const isExact = item => item.value.pbid?.toLowerCase() === id
-  return [...results.filter(isExact), ...results.filter(item => !isExact(item))]
 }
 
 function customizeSearchData (res) {

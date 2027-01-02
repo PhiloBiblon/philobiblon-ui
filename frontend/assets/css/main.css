@@ -541,4 +541,11 @@ body {
     animation-duration: .01ms !important;
     animation-iteration-count: 1 !important;
   }
+
+  /* Without motion, the bar of a field that is loading would be left empty */
+  .v-progress-linear .v-progress-linear__indeterminate .long {
+    inset-inline: 0;
+    width: 100%;
+    animation: none !important;
+  }
 }
