@@ -1,73 +1,32 @@
 <template>
-  <div class="claim">
-    <v-row
-      v-for="(claim, key) in claims"
-      v-show="!claim.hidden"
-      :key="claim?.property?.id"
-      class="even-row pt-5"
-      no-gutters
-      density="comfortable"
-    >
-      <v-col class="p-0 pr-3 mt-3">
-        <div class="claim-header">
-          <v-autocomplete
-            v-model="claim.property"
-            required
-            :readonly="claim?.default"
-            :items="properties[key]"
-            item-title="label"
-            return-object
-            :aria-label="t('common.property')"
-            variant="underlined"
-            density="compact"
-            :custom-filter="acceptAll"
-            :no-data-text="noDataText(propertySearch[key])"
-            @update:model-value="onChangeProperty($event, claim)"
-            @update:search="onInput($event, key)"
-          />
-        </div>
-      </v-col>
-      <v-col class="p-0 pr-3 d-flex justify-end align-center max-w-100">
-        <v-btn
-          v-if="!forCreate"
-          :disabled="!canCreate(key)"
-          variant="text"
-          icon
+  <div>
+    <div v-for="(claim, key) in claims" v-show="!claim.hidden" :key="claim?.property?.id" class="statement">
+      <div class="statement__property">
+        <span v-if="claim.default">{{ claim.property?.label }}</span>
+        <v-autocomplete
+          v-else
+          v-model="claim.property"
+          required
+          :items="properties[key]"
+          item-title="label"
+          return-object
+          :aria-label="t('common.property')"
+          :placeholder="t('common.property')"
+          persistent-placeholder
           density="compact"
-          class="action-btn"
-          @click.stop="addClaim(key)"
-        >
-          <v-tooltip location="top">
-            <template #activator="{ props: btnProps }">
-              <v-icon v-bind="btnProps" color="#616161" size="22">
-                mdi-check
-              </v-icon>
-            </template>
-            <span>{{ t("common.save") }}</span>
-          </v-tooltip>
-        </v-btn>
-        <v-btn
-          v-if="claim?.removable !== false && claim?.property?.id !== pbid"
-          variant="text"
-          icon
-          density="compact"
-          class="action-btn"
-          @click.stop="removeClaim(key)"
-        >
-          <v-tooltip location="top">
-            <template #activator="{ props: btnProps }">
-              <v-icon v-bind="btnProps" color="#616161" size="22">
-                mdi-trash-can
-              </v-icon>
-            </template>
-            <span>{{ t("common.remove") }}</span>
-          </v-tooltip>
-        </v-btn>
-      </v-col>
-      <v-container v-if="claim?.property?.id || claim.default" class="claim-values">
-        <div class="value-wrapper">
+          hide-details
+          :custom-filter="acceptAll"
+          :no-data-text="noDataText(propertySearch[key])"
+          @update:model-value="onChangeProperty($event, claim)"
+          @update:search="onInput($event, key)"
+        />
+      </div>
+      <div class="statement__values">
+        <div class="entry entry--value">
           <item-value-base
+            v-if="claim?.property?.id || claim.default"
             :key="`${claim.property?.id}-${key}`"
+            class="entry__value"
             :label="t('common.value')"
             :claim="claim"
             :value="claim.value"
@@ -75,8 +34,23 @@
             mode="creation"
             @new-value="onNewValue($event, claim)"
           />
+          <div class="entry__actions">
+            <item-util-action-button
+              v-if="!forCreate"
+              :disabled="!canCreate(key)"
+              icon="mdi-check"
+              :label="t('common.save')"
+              @click.stop="addClaim(key)"
+            />
+            <item-util-action-button
+              v-if="claim?.removable !== false && claim?.property?.id !== pbid"
+              icon="mdi-trash-can-outline"
+              :label="t('common.remove')"
+              @click.stop="removeClaim(key)"
+            />
+          </div>
         </div>
-        <div class="subsection-indent">
+        <div v-if="claim?.property?.id || claim.default" class="value-tools">
           <item-qualifier-create
             :key="claim?.property?.id"
             :claim="claim"
@@ -85,50 +59,31 @@
             :initial-qualifiers="claim.qualifiers"
             @update-qualifiers="updateQualifiers($event, key)"
           />
+          <item-util-disclosure :label="t('common.reference_count', claim.references?.length ?? 0)">
+            <item-reference-create
+              :key="claim?.property?.id"
+              :claim="claim"
+              :for-create="forCreate"
+              :table="table"
+              :initial-references="claim.references"
+              @update-references="updateReferences($event, key)"
+            />
+          </item-util-disclosure>
         </div>
-        <div class="subsection-indent">
-          <v-expansion-panels class="mt-2 mb-2 mr-2 pa-2 bg-gray none-z-index">
-            <v-expansion-panel class="bg-gray">
-              <v-expansion-panel-title class="bg-gray header">
-                <p class="text-subtitle-2 mb-0 reference-header">
-                  {{ referenceHeader(claim) }}
-                </p>
-              </v-expansion-panel-title>
-              <v-expansion-panel-text class="bg-gray">
-                <item-reference-create
-                  :key="claim?.property?.id"
-                  :claim="claim"
-                  :for-create="forCreate"
-                  :table="table"
-                  :initial-references="claim.references"
-                  @update-references="updateReferences($event, key)"
-                />
-              </v-expansion-panel-text>
-            </v-expansion-panel>
-          </v-expansion-panels>
-        </div>
-      </v-container>
-      <item-claim-add-value
-        v-if="forCreate"
-        :key="key"
-        class="add-claim-value mb-2"
-        :item="item"
-        :value="claim.value"
-        :for-create="forCreate"
-        :table="table"
-        @update-claims-values="updateClaimValues($event, key)"
-      />
-    </v-row>
-    <v-row class="back pr-5 mb-2 mt-2 add-statement" justify="end">
-      <a role="button" class="link" @click="addNewClaim">
-        <div class="align-center">
-          <v-icon color="primary">
-            mdi-plus
-          </v-icon>
-          <span>{{ t("common.add_claim") }}</span>
-        </div>
-      </a>
-    </v-row>
+        <item-claim-add-value
+          v-if="forCreate"
+          :key="key"
+          :item="item"
+          :value="claim.value"
+          :for-create="forCreate"
+          :table="table"
+          @update-claims-values="updateClaimValues($event, key)"
+        />
+      </div>
+    </div>
+    <item-util-add-button class="mt-2" @click="addNewClaim">
+      {{ t('common.add_claim') }}
+    </item-util-add-button>
   </div>
 </template>
 
@@ -324,72 +279,4 @@ function updateClaims (res) {
 function acceptAll () {
   return true
 }
-
-function referenceHeader (claim) {
-  const count = claim.references?.length ?? 0
-  return t('common.reference_count', count)
-}
 </script>
-
-<style scoped>
-.claim {
-  padding: 0;
-  margin-top: 25px;
-}
-.claim-header {
-  font-size: 16px;
-  padding: 0 16px;
-  min-height: 48px;
-}
-.claim-header :deep(.v-field__input),
-.claim-header :deep(.v-label) {
-  font-size: 18px;
-  font-weight: 500;
-}
-.claim-values {
-  padding: 0;
-  background-color: rgb(247, 245, 245);
-  word-wrap: break-word;
-  overflow-wrap: break-word;
-  white-space: normal;
-}
-.value-wrapper {
-  padding: 8px 16px;
-}
-.subsection-indent {
-  padding-left: 40px;
-}
-
-:deep(.add-claim-value) {
-  .add-value {
-    margin-top: 0;
-  }
-  .even-row {
-    margin: 1px 0 0 0;
-  }
-  margin-top: 0;
-}
-.add-statement {
-  font-size: 16px;
-}
-.action-btn {
-  width: 28px !important;
-  height: 28px !important;
-}
-.bg-gray {
-  background-color: #ECEFF1;
-}
-.none-z-index {
-  z-index: unset;
-}
-.header {
-  padding: 0;
-  align-items: center;
-}
-.reference-header {
-  font-weight: normal !important;
-}
-:deep(.v-expansion-panel-text__wrapper) {
-  padding: 0 8px 0 8px;
-}
-</style>

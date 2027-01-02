@@ -1,6 +1,6 @@
 <template>
-  <div class="mt-3 mb-3">
-    <div ref="editorContainer" class="quill-editor" />
+  <div>
+    <div ref="editorContainer" />
   </div>
 </template>
 
@@ -29,7 +29,7 @@ onMounted(() => {
 function initQuill () {
   quill = new Quill(editorContainer.value, {
     theme: 'snow',
-    placeholder: 'Start typing...',
+    placeholder: t('item.notes_placeholder'),
     modules: {
       toolbar: [
         ['bold', 'italic', 'underline', 'strike'],
@@ -50,6 +50,9 @@ function insertCustomButtons () {
   const toolbar = toolbarModule.container
 
   if (toolbar) {
+    // Quill names its buttons for screen readers, except this menu
+    toolbar.querySelector('.ql-align .ql-picker-label')?.setAttribute('aria-label', t('item.notes_align'))
+
     const customButtonsContainer = document.createElement('div')
     customButtonsContainer.classList.add('custom-buttons-container')
     toolbar.appendChild(customButtonsContainer)
@@ -104,41 +107,51 @@ function restore () {
 <style scoped>
 :deep(.ql-toolbar) {
   display: flex;
-  justify-content: flex-start;
+  flex-wrap: wrap;
   align-items: center;
+  font-family: inherit;
+  background: var(--pb-panel);
+  border-color: var(--pb-line-strong);
+  border-radius: 4px 4px 0 0;
+}
+
+:deep(.ql-container) {
+  font-family: inherit;
+  font-size: 1.0625rem;
+  border-color: var(--pb-line-strong);
+  border-radius: 0 0 4px 4px;
+}
+
+:deep(.ql-editor) {
+  min-height: 120px;
+}
+
+:deep(.ql-editor.ql-blank::before) {
+  font-style: normal;
+  color: var(--pb-ink-soft);
 }
 
 :deep(.custom-buttons-container) {
   display: flex;
-  margin-left: auto;
-  margin-right: 0;
+  margin-inline-start: auto;
 }
 
 :deep(.ql-custom-button) {
-  background: transparent;
-  border: none;
-  cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 0;
   width: 36px;
   height: 36px;
+  padding: 0;
+  color: var(--pb-ink-soft);
+}
+
+:deep(.ql-custom-button:hover) {
+  color: var(--pb-rubric);
 }
 
 :deep(.ql-custom-button .mdi) {
-  font-size: 20px;
+  font-size: 21px;
   line-height: 1;
-  vertical-align: middle;
-}
-
-:deep(.ql-toolbar) {
-  background-color: rgb(247, 245, 245);
-}
-
-:deep(.ql-container),
-:deep(.ql-editor) {
-  background-color: #ffffff;
-  font-size: 16px;
 }
 </style>

@@ -32,11 +32,11 @@ export default defineNuxtConfig({
 frontend/
 ├── app.vue              # Root component (mounts NuxtLayout + NuxtPage)
 ├── assets/              # Processed assets (CSS, SCSS variables)
-│   ├── css/main.css
+│   ├── css/main.css     # Colours, typography and shared styles
 │   └── variables.scss   # Vuetify SCSS overrides
 ├── components/          # Vue components (auto-imported by Nuxt)
-│   ├── common/          # Shared UI components
 │   ├── create/          # Item creation components
+│   ├── home/            # Home page
 │   ├── item/            # Wikibase item display/edit components
 │   │   ├── claim/       # Claim/statement components
 │   │   ├── qualifier/   # Qualifier components
@@ -46,13 +46,18 @@ frontend/
 │   │   └── value/       # Value type components (URL, Date, Entity, etc.)
 │   ├── search/          # Search interface components
 │   ├── LanguagesMenu.vue
+│   ├── PageHeading.vue
 │   └── PhiloFooter.vue
 ├── composables/         # Auto-imported Vue composables
-│   └── useNotifyError.js
+│   ├── useItemEditing.js
+│   ├── useNotifyError.js
+│   └── ...
 ├── i18n.config.ts       # Vue I18n configuration
 ├── lang/                # Translation files (en, ca, es, gl, pt)
 ├── layouts/             # Nuxt layout components
 │   └── default.vue      # Main layout with navigation drawer + app bar
+├── middleware/          # Route middleware
+│   └── search-scroll.global.js # Lets the search pages restore their own scroll position
 ├── nuxt.config.ts       # Main Nuxt configuration
 ├── pages/               # File-based routing (auto-routing)
 │   ├── index.vue
@@ -196,6 +201,10 @@ try {
 }
 ```
 
+### `useItemEditing`
+Whether the item page is being read or edited. `item/Base.vue` calls `provideItemEditing()` and the
+components below it `useItemEditing()`. See [Visual design](visual-design.md#reading-and-editing).
+
 ## State Management
 
 Vuex has been replaced by **Pinia**. Stores are in `stores/` and use the Composition API style. See [State Management](state-management.md) for details.
@@ -256,3 +265,4 @@ yarn preview  # Preview the production build locally
 - [State Management](state-management.md) - Deep dive into Pinia stores
 - [Services](services.md) - API and business logic layer
 - [Components](components.md) - Component architecture patterns
+- [Visual design](visual-design.md) - Colours, typography and page structure

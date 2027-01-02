@@ -1,101 +1,108 @@
 <template>
   <v-app>
-    <v-navigation-drawer
-      v-model="drawer"
-      style="height: 99vh;"
-      color="primary"
-      :permanent="!mdAndDown"
-      theme="dark"
-    >
-      <template #prepend>
-        <v-list-item v-if="username" lines="two" prepend-icon="mdi-account">
-          <v-list-item-title>{{ username }}</v-list-item-title>
-        </v-list-item>
+    <a class="skip-link" href="#content">{{ t('menu.skip_to_content') }}</a>
+    <v-app-bar color="primary" :height="64" flat class="site-bar">
+      <template v-if="!isSearchOpen">
+        <v-app-bar-nav-icon
+          class="d-lg-none"
+          :aria-label="t('menu.toggle')"
+          :aria-expanded="drawer"
+          @click.stop="drawer = !drawer"
+        />
+        <NuxtLink :to="localePath('/wiki/Welcome')" class="wordmark"><b>Philo</b>Biblon</NuxtLink>
       </template>
-
-      <v-divider />
-
-      <v-list class="mainmenu">
-        <v-list-item :to="localePath('/wiki/Welcome')" prepend-icon="mdi-apps">
-          <v-list-item-title>{{ t('menu.item.welcome.label') }}</v-list-item-title>
-        </v-list-item>
-        <v-list-group value="search">
+      <div v-if="!isHome && (mdAndUp || isSearchOpen)" class="site-bar__search">
+        <v-btn
+          v-if="isSearchOpen"
+          icon="mdi-arrow-left"
+          :aria-label="t('menu.close_search')"
+          @click="isSearchOpen = false"
+        />
+        <search-simple :autofocus="isSearchOpen" @selected="isSearchOpen = false" />
+      </div>
+      <template v-if="!isSearchOpen">
+        <v-spacer v-if="isHome || !mdAndUp" />
+        <v-btn
+          v-if="!isHome && !mdAndUp"
+          icon="mdi-magnify"
+          :aria-label="t('wiki.search.placeholder')"
+          @click="isSearchOpen = true"
+        />
+        <languages-menu />
+        <v-menu v-if="authStore.isLogged" location="bottom end">
           <template #activator="{ props: activatorProps }">
-            <v-list-item v-bind="activatorProps" prepend-icon="mdi-magnify">
-              <v-list-item-title>{{ t('menu.item.search.label') }}</v-list-item-title>
-            </v-list-item>
+            <v-btn
+              v-bind="activatorProps"
+              class="site-bar__action"
+              prepend-icon="mdi-account-circle-outline"
+              append-icon="mdi-chevron-down"
+              :aria-label="username"
+            >
+              <span v-if="!xs">{{ username }}</span>
+            </v-btn>
+          </template>
+          <v-list>
+            <v-list-item prepend-icon="mdi-logout" :title="t('auth.logout.label')" @click="logout" />
+          </v-list>
+        </v-menu>
+        <v-btn v-else-if="xs" icon="mdi-login" :aria-label="t('auth.login.label')" @click="login" />
+        <v-btn v-else class="site-bar__action" @click="login">
+          {{ t('auth.login.label') }}
+        </v-btn>
+      </template>
+    </v-app-bar>
+
+    <v-navigation-drawer v-model="drawer" :permanent="!mdAndDown" :width="248" class="site-nav" :aria-label="t('menu.label')">
+      <v-list density="compact" nav role="group">
+        <v-list-item
+          :to="localePath('/wiki/Welcome')"
+          prepend-icon="mdi-home-outline"
+          :title="t('menu.item.welcome.label')"
+        />
+        <v-list-subheader>{{ t('menu.item.search.label') }}</v-list-subheader>
+        <v-list-item
+          v-for="type in RECORD_TYPES"
+          :key="type.id"
+          :to="localePath(`/search/${type.id}/query`)"
+          :active="type.id === currentTable"
+          :prepend-icon="type.icon"
+          :title="t(`menu.item.search.item.${type.id}.label`)"
+        />
+        <v-list-group v-if="authStore.isLogged" value="create" class="site-nav__group">
+          <template #activator="{ props: activatorProps, isOpen }">
+            <v-list-item
+              v-bind="activatorProps"
+              role="button"
+              :aria-expanded="isOpen"
+              :aria-selected="null"
+              prepend-icon="mdi-plus"
+              :title="t('item.create.button.text')"
+            />
           </template>
           <v-list-item
-            v-for="item in searchItems"
-            :key="item.path"
-            :to="localePath(item.path)"
+            v-for="type in RECORD_TYPES"
+            :key="type.id"
+            :to="localePath(`/item/${type.id}/create`)"
             exact
-            class="subitem"
-          >
-            <v-list-item-title>{{ t(item.label) }}</v-list-item-title>
-          </v-list-item>
+            :title="t(`menu.item.create.item.${type.id}.label`)"
+          />
         </v-list-group>
-        <v-list-group v-if="authStore.isLogged" value="create">
-          <template #activator="{ props: activatorProps }">
-            <v-list-item v-bind="activatorProps" prepend-icon="mdi-plus">
-              <v-list-item-title>{{ t('item.create.button.text') }}</v-list-item-title>
-            </v-list-item>
-          </template>
-          <v-list-item
-            v-for="item in createItems"
-            :key="item.path"
-            :to="localePath(item.path)"
-            exact
-            class="subitem"
-          >
-            <v-list-item-title>{{ t(item.label) }}</v-list-item-title>
-          </v-list-item>
-        </v-list-group>
+        <v-divider class="my-3" />
+        <v-list-item
+          v-for="item in PROJECT_PAGES"
+          :key="item.id"
+          :to="localePath(item.path)"
+          :prepend-icon="item.icon"
+          :title="t(`menu.item.${item.id}.label`)"
+        />
       </v-list>
     </v-navigation-drawer>
-    <v-app-bar
-      theme="dark"
-    >
-      <template #image>
-        <v-img
-          src="/img/header_page-opacity15_2.gif"
-          gradient="to top right, rgba(33,33,33,.7), rgba(250,250,250,.7)"
-          cover
-        />
-      </template>
-      <v-app-bar-nav-icon class="d-lg-none" @click.stop="drawer = !drawer" />
-      <v-toolbar-title
-        class="text-h4"
-        style="cursor: pointer"
-        @click="goTo('/')"
-      >
-        {{ title_1 }}<span class="font-weight-light">{{ title_2 }}</span>
-      </v-toolbar-title>
-      <v-spacer />
-      <languages-menu />
-      <v-btn
-        v-if="authStore.isLogged"
-        variant="text"
-        class="lowercase"
-        @click="logout"
-      >
-        {{ t('auth.logout.label') }}
-      </v-btn>
-      <v-btn
-        v-else
-        variant="text"
-        class="lowercase"
-        @click="login"
-      >
-        {{ t('auth.login.label') }}
-      </v-btn>
-    </v-app-bar>
-    <v-main class="min-height-full-display">
-      <v-container fluid class="content-container">
-        <v-breadcrumbs :items="breadcrumbStore.items" :class="breadcrumbStore.class" />
+
+    <v-main>
+      <div id="content" class="page" tabindex="-1">
         <slot />
-      </v-container>
-      <philo-footer />
+      </div>
+      <philo-footer :compact="isWorkPage" />
     </v-main>
   </v-app>
 </template>
@@ -104,55 +111,54 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useDisplay } from 'vuetify'
+import { RECORD_TYPES } from '~/service/record-types'
 import { useAuthStore } from '~/stores/auth'
-import { useBreadcrumbStore } from '~/stores/breadcrumb'
+import { useCurrentRecordStore } from '~/stores/currentRecord'
+
+// Pages about the project: their content is in the FactGrid wiki.
+const PROJECT_PAGES = [
+  { id: 'help', path: '/wiki/Help', icon: 'mdi-help-circle-outline' },
+  { id: 'resources', path: '/wiki/Resources', icon: 'mdi-link-variant' },
+  { id: 'how_to_cite', path: '/wiki/Citation', icon: 'mdi-comment-quote-outline' },
+  { id: 'collaborate', path: '/wiki/Collaborate', icon: 'mdi-handshake-outline' },
+  { id: 'about', path: '/wiki/About', icon: 'mdi-information-outline' }
+]
 
 const { $notification, $wikibase } = useNuxtApp()
 const { t } = useI18n()
-const router = useRouter()
 const route = useRoute()
 const localePath = useLocalePath()
-const { mdAndDown } = useDisplay()
+const { mdAndDown, mdAndUp, xs } = useDisplay()
 const authStore = useAuthStore()
-const breadcrumbStore = useBreadcrumbStore()
+const currentRecordStore = useCurrentRecordStore()
 
 useSessionTimer()
 
 const previousPathCookie = useCookie('previous-path', { path: '/', maxAge: 5 * 60 })
 const oauthCookie = useCookie('oauth')
 
-const title_1 = 'Philo'
-const title_2 = 'Biblon'
 const drawer = ref(false)
 // In Vuetify 3, v-model overrides permanent; open drawer automatically on desktop
-watch(mdAndDown, (isMobile) => { if (!isMobile) drawer.value = true }, { immediate: true })
+watch(mdAndDown, (isMobile) => { drawer.value = !isMobile }, { immediate: true })
 
-const searchItems = [
-  { path: '/search/texid/query', label: 'menu.item.search.item.texid.label' },
-  { path: '/search/libid/query', label: 'menu.item.search.item.libid.label' },
-  { path: '/search/insid/query', label: 'menu.item.search.item.insid.label' },
-  { path: '/search/bioid/query', label: 'menu.item.search.item.bioid.label' },
-  { path: '/search/bibid/query', label: 'menu.item.search.item.bibid.label' },
-  { path: '/search/manid/query', label: 'menu.item.search.item.manid.label' },
-  { path: '/search/geoid/query', label: 'menu.item.search.item.geoid.label' },
-  { path: '/search/subid/query', label: 'menu.item.search.item.subid.label' },
-  { path: '/search/copid/query', label: 'menu.item.search.item.copid.label' },
-  { path: '/search/cnum/query', label: 'menu.item.search.item.cnum.label' }
-]
-const createItems = [
-  { path: '/item/texid/create', label: 'menu.item.create.item.texid.label' },
-  { path: '/item/libid/create', label: 'menu.item.create.item.libid.label' },
-  { path: '/item/insid/create', label: 'menu.item.create.item.insid.label' },
-  { path: '/item/bioid/create', label: 'menu.item.create.item.bioid.label' },
-  { path: '/item/bibid/create', label: 'menu.item.create.item.bibid.label' },
-  { path: '/item/manid/create', label: 'menu.item.create.item.manid.label' },
-  { path: '/item/geoid/create', label: 'menu.item.create.item.geoid.label' },
-  { path: '/item/subid/create', label: 'menu.item.create.item.subid.label' },
-  { path: '/item/cnum/create', label: 'menu.item.create.item.cnum.label' },
-  { path: '/item/copid/create', label: 'menu.item.create.item.copid.label' }
-]
+// Narrow screens have no room for the search field: a button opens it over the whole bar.
+const isSearchOpen = ref(false)
+watch(mdAndUp, (isWide) => { if (isWide) isSearchOpen.value = false })
+watch(() => route.path, () => { isSearchOpen.value = false })
 
 const username = computed(() => authStore.username || '')
+// The home page has its own, larger search field.
+const isHome = computed(() => /\/wiki\/([a-z]{2}_)?Welcome$/.test(route.path))
+// Searches and items are for working with the data: there the footer is a single line.
+const isWorkPage = computed(() => /\/(search|item)\//.test(route.path))
+
+// The record type of the page. The menu marks it on item pages too, whose type is only
+// known once the item is loaded.
+const currentTable = computed(() => {
+  const searchTable = route.path.match(/\/search\/(\w+)\/query/)?.[1]
+  if (searchTable) return searchTable
+  return /\/item\/[^/]+\/?$/.test(route.path) ? currentRecordStore.table : null
+})
 
 onMounted(() => {
   $wikibase.$oauth.autoLoginByCookie()
@@ -164,16 +170,13 @@ onBeforeUnmount(() => {
 })
 
 function keyDownHandler (event) {
-  if (event.code === 'Escape') {
+  // On desktop the menu is part of the page: there Escape only closes dropdowns.
+  if (event.code === 'Escape' && mdAndDown.value) {
     drawer.value = false
   }
   if (event.code === 'F1') {
     drawer.value = !drawer.value
   }
-}
-
-function goTo (path) {
-  router.push(localePath(path))
 }
 
 function login () {
@@ -189,20 +192,123 @@ function logout () {
 </script>
 
 <style scoped>
-.mainmenu :deep(.v-list-item--active) {
-  color: white;
-}
-.subitem :deep(.v-list-item-title) {
-  padding-left: 10px;
-}
-.min-height-full-display {
-}
-
-:deep(.large-font-breadcrumb) li {
-  font-size: large !important;
+.wordmark {
+  flex: none;
+  margin-inline-start: 8px;
+  padding: 4px 8px;
+  font-family: var(--v-font-heading);
+  font-size: 1.875rem;
+  line-height: 1;
+  color: #fff;
+  text-decoration: none;
 }
 
-.lowercase {
-  text-transform: lowercase;
+.site-bar :deep(.v-toolbar__content) {
+  gap: 4px;
+  padding-inline: 8px 12px;
+}
+
+.site-bar :deep(.v-btn) {
+  margin: 0;
+}
+
+.site-bar__search {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.site-bar__action {
+  font-size: 1rem;
+}
+
+.site-nav {
+  border-inline-end-color: var(--pb-line);
+}
+
+.site-nav :deep(.v-list) {
+  padding: 12px;
+}
+
+.site-nav :deep(.v-list-item) {
+  min-height: 38px;
+  margin-bottom: 1px;
+  padding-inline: 12px;
+}
+
+.site-nav :deep(.v-list-item__prepend > .v-icon) {
+  margin-inline-end: 12px;
+  font-size: 20px;
+  color: var(--pb-ink-soft);
+  opacity: 1;
+}
+
+.site-nav :deep(.v-list-item__prepend > .v-list-item__spacer) {
+  width: 0;
+}
+
+.site-nav :deep(.v-list-item-title) {
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.35;
+}
+
+.site-nav :deep(.v-list-item--active:not(.v-list-group__header)) {
+  color: var(--pb-rubric);
+  background-color: var(--pb-wash);
+}
+
+.site-nav :deep(.v-list-item--active:not(.v-list-group__header) > .v-list-item__overlay) {
+  opacity: 0;
+}
+
+.site-nav :deep(.v-list-item--active:not(.v-list-group__header) .v-list-item-title) {
+  font-weight: 600;
+}
+
+.site-nav :deep(.v-list-item--active:not(.v-list-group__header) .v-icon) {
+  color: var(--pb-rubric);
+}
+
+.site-nav :deep(.v-list-subheader) {
+  min-height: 32px;
+  margin-top: 12px;
+  padding-inline: 12px !important;
+  font-size: .9375rem;
+  font-weight: 600;
+  color: var(--pb-ink);
+  opacity: 1;
+}
+
+.site-nav__group {
+  margin-top: 12px;
+}
+
+.site-nav__group :deep(.v-list-group__items .v-list-item) {
+  padding-inline-start: 44px !important;
+}
+
+/* On a laptop the entries get closer, so that the whole menu is in view. */
+@media (pointer: fine) and (max-height: 880px) {
+  .site-nav :deep(.v-list-item) {
+    min-height: 35px;
+    margin-top: 0;
+  }
+}
+
+@media (max-width: 599px) {
+  .wordmark {
+    margin-inline-start: 0;
+    padding-inline: 4px;
+    font-size: 1.625rem;
+  }
+
+  .site-bar :deep(.v-toolbar__content) {
+    gap: 0;
+    padding-inline: 4px;
+  }
 }
 </style>

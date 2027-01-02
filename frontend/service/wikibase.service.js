@@ -181,6 +181,10 @@ export class WikibaseService {
     return this.$config.wikibaseBaseUrl + '/wiki/Item:' + itemId
   }
 
+  getPropertyUrl (propertyId) {
+    return this.$config.wikibaseBaseUrl + '/wiki/Property:' + propertyId
+  }
+
   // Transform wiki text to an object with first-level keys as statements and second-level keys as qualifiers
   parseSortedPropertiesConfig (inputText) {
     const result = {}
@@ -517,9 +521,9 @@ export class WikibaseService {
     }
   }
 
-  getWikibasePage (pageName) {
+  getWikibasePage (pageName, bypassCache = false) {
     const url = `${this.joinUrl(this.$config.apiBaseUrl, 'w/api.php')}?action=parse&page=${pageName}&prop=wikitext&formatversion=2&format=json`
-    return this.wbFetcher(url)
+    return this.wbFetcher(url, bypassCache)
   }
 
   wbFetcher (url, bypassCache = false) {
@@ -606,6 +610,18 @@ export class WikibaseService {
           type: 'entity',
           item: null
         }
+      }
+    } else if (datatype === 'wikibase-property' && datavalue) {
+      return this.getEntity(datavalue.id, lang).then(entity => ({
+        value: this.getValueByLang(entity.labels ?? {}, lang).value || datavalue.id,
+        url: this.getPropertyUrl(datavalue.id),
+        type: 'property'
+      }))
+    } else if (datatype === 'geo-shape' && datavalue) {
+      return {
+        value: datavalue,
+        url: `https://commons.wikimedia.org/wiki/${encodeURIComponent(datavalue.replaceAll(' ', '_'))}`,
+        type: 'geo-shape'
       }
     } else if (datatype === 'string') {
       return { value: datavalue, type: 'text' }
@@ -899,8 +915,8 @@ export class WikibaseService {
     }
   }
 
-  async getDiscussionPage (itemId) {
-    const data = await this.getWikibasePage(`Item_talk:${itemId}`)
+  async getDiscussionPage (itemId, bypassCache = false) {
+    const data = await this.getWikibasePage(`Item_talk:${itemId}`, bypassCache)
     return { title: data.parse?.title, value: data.parse?.wikitext }
   }
 

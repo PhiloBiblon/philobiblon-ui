@@ -1,139 +1,72 @@
 <template>
-  <div>
-    <v-tabs
-      v-if="showResults"
-      v-model="currentTab"
-      height="32"
-    >
-      <v-tab value="results" class="results-tab" tabindex="-1" aria-disabled="true">
-        {{ t('search.results.results') }} ({{ totalResults }})
-      </v-tab>
-    </v-tabs>
-    <v-window
-      v-if="showResults"
-      v-model="currentTab"
-    >
-      <v-window-item value="results">
-        <div v-if="subject && subject.qid" class="subject-backlink mb-2">
-          <span class="text-caption text-grey">{{ t('search.results.subject') }}</span>
-          <NuxtLink :to="subjectLink" class="ml-1 link">{{ subject.label }}</NuxtLink>
-        </div>
-        <v-container v-if="totalResults == 0">
-          <span>{{ t('search.results.not_found') }}</span>
-        </v-container>
-        <v-container v-if="totalResults > 0" class="container-max">
-          <v-row density="comfortable">
-            <v-col class="order-last order-sm-first" cols="10">
-              <v-list v-model:selected="selectedItem" color="primary">
-                <v-list-item
-                  v-for="(result, index) in results"
-                  :key="'r-' + index"
-                  :value="result.item"
-                  @click="goToItem(result.item)"
-                >
-                  <v-list-item-title>
-                    {{ result.label }}&nbsp;&nbsp;&nbsp;<span class="text-caption">{{ result.pbids }}</span>
-                  </v-list-item-title>
-                  <v-list-item-subtitle class="my-item-subtitle">
-                    {{ result.desc }}
-                  </v-list-item-subtitle>
-                </v-list-item>
-              </v-list>
-            </v-col>
-            <v-col>
-              <v-container class="container-max">
-                <v-row justify="end" density="comfortable">
-                  <v-col class="text-right text-caption">
-                    <span>{{ t('search.results.sort_by') }}</span>
-                  </v-col>
-                  <v-col cols="auto" class="sort-select-field">
-                    <v-select
-                      v-model="sortBy"
-                      :items="sortItems"
-                      item-title="text"
-                      item-value="value"
-                      class="sort-select"
-                      density="compact"
-                      @update:model-value="changeSortByID"
-                    />
-                  </v-col>
-                  <v-col cols="auto">
-                    <v-icon
-                      v-if="isSortByName && !isSortDescending"
-                      class="sort-icon"
-                      density="compact"
-                      @click="changeSortDescending"
-                    >
-                      mdi-sort-alphabetical-ascending
-                    </v-icon>
-                    <v-icon
-                      v-if="isSortByName && isSortDescending"
-                      class="sort-icon"
-                      density="compact"
-                      @click="changeSortDescending"
-                    >
-                      mdi-sort-alphabetical-descending
-                    </v-icon>
-                    <v-icon
-                      v-if="isSortByID && !isSortDescending"
-                      class="sort-icon"
-                      density="compact"
-                      @click="changeSortDescending"
-                    >
-                      mdi-sort-numeric-ascending
-                    </v-icon>
-                    <v-icon
-                      v-if="isSortByID && isSortDescending"
-                      class="sort-icon"
-                      density="compact"
-                      @click="changeSortDescending"
-                    >
-                      mdi-sort-numeric-descending
-                    </v-icon>
-                    <v-icon
-                      v-if="isSortByDate && !isSortDescending"
-                      class="sort-icon"
-                      density="compact"
-                      @click="changeSortDescending"
-                    >
-                      mdi-sort-calendar-ascending
-                    </v-icon>
-                    <v-icon
-                      v-if="isSortByDate && isSortDescending"
-                      class="sort-icon"
-                      density="compact"
-                      @click="changeSortDescending"
-                    >
-                      mdi-sort-calendar-descending
-                    </v-icon>
-                  </v-col>
-                </v-row>
-                <v-row justify="end" density="comfortable">
-                  <v-col class="text-right text-caption">
-                    <a :href="config.sparqlBaseUrl + '/#' + encodeURI(sparqlQuery)" target="_blank">SPARQL</a>
-                  </v-col>
-                </v-row>
-              </v-container>
-            </v-col>
-          </v-row>
-        </v-container>
-        <div class="text-center">
-          <v-pagination
-            v-if="showResults && totalResults > resultsPerPage"
-            v-model="currentPage"
-            :length="Math.ceil(totalResults / resultsPerPage)"
-            :total-visible="5"
-            @update:model-value="changePage"
+  <section class="results">
+    <p v-if="subject?.qid" class="results__subject">
+      {{ t('search.results.subject') }}
+      <NuxtLink :to="subjectLink">{{ subject.label }}</NuxtLink>
+    </p>
+
+    <div v-if="totalResults === 0" class="results__empty">
+      <h2 class="section-heading">{{ t('search.results.not_found') }}</h2>
+      <p>{{ t('search.results.not_found_hint') }}</p>
+    </div>
+
+    <template v-else>
+      <div class="results__bar">
+        <h2 class="results__count" aria-live="polite">
+          {{ t('search.results.range', { from: n(firstPosition), to: n(lastPosition), total: n(totalResults) }) }}
+        </h2>
+        <div class="results__tools">
+          <v-select
+            :model-value="queryStatusStore.sortBy"
+            class="results__sort"
+            variant="outlined"
+            density="compact"
+            hide-details
+            :items="sortItems"
+            item-title="text"
+            item-value="value"
+            :label="t('search.results.sort_by').replace(/:$/, '')"
+            @update:model-value="changeSortBy"
           />
+          <v-btn
+            :icon="sortIcon"
+            variant="text"
+            :aria-label="sortDirectionLabel"
+            :title="sortDirectionLabel"
+            @click="changeSortDescending"
+          />
+          <a :href="config.sparqlBaseUrl + '/#' + encodeURI(sparqlQuery)" target="_blank" rel="noopener">SPARQL</a>
         </div>
-      </v-window-item>
-    </v-window>
-  </div>
+      </div>
+
+      <ol class="results__list" :start="firstPosition">
+        <li v-for="result in results" :key="result.item" :class="{ 'results__item--last': result.item === lastItem }">
+          <NuxtLink :ref="el => setItemRef(result.item, el)" :to="getItemLink(result.item)" class="result" @click="queryStatusStore.setLastItem(result.item)">
+            <span class="result__title">{{ result.label }}</span>
+            <span class="result__meta">
+              <span class="result__id">{{ result.pbids }}</span>
+              <template v-if="result.desc"> · {{ result.desc }}</template>
+            </span>
+          </NuxtLink>
+        </li>
+      </ol>
+
+      <v-pagination
+        v-if="totalResults > resultsPerPage"
+        :model-value="queryStatusStore.currentPage"
+        class="results__pagination"
+        :length="Math.ceil(totalResults / resultsPerPage)"
+        :total-visible="smAndDown ? 3 : 7"
+        @update:model-value="changePage"
+      />
+    </template>
+  </section>
 </template>
 
 <script setup>
-import { computed, onBeforeUpdate, ref } from 'vue'
+import { computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useDisplay } from 'vuetify'
 import { useQueryStatusStore } from '~/stores/queryStatus'
 
 const props = defineProps({
@@ -143,13 +76,13 @@ const props = defineProps({
   totalResults: { type: Number, default: 0 },
   resultsPerPage: { type: Number, default: 0 },
   subject: { type: Object, default: null },
-  database: { type: String, default: 'ALL' },
-  showResults: { type: Boolean, default: false }
+  database: { type: String, default: 'ALL' }
 })
 
-const emit = defineEmits(['on-sort-by-id', 'on-sort-descending', 'on-pagination', 'go-to-item'])
+const emit = defineEmits(['on-sort-by-id', 'on-sort-descending', 'on-pagination'])
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
+const { smAndDown } = useDisplay()
 const { $wikibase } = useNuxtApp()
 const config = useRuntimeConfig().public
 const localePath = useLocalePath()
@@ -166,8 +99,9 @@ const subjectLink = computed(() => props.subject?.qid
   })
   : null)
 
-const currentTab = ref('results')
-const selectedItem = ref([])
+const firstPosition = computed(() => (queryStatusStore.currentPage - 1) * props.resultsPerPage + 1)
+const lastPosition = computed(() => firstPosition.value + props.results.length - 1)
+
 const sortItems = computed(() => {
   const items = [
     { text: t('search.results.sort_option.id'), value: 'id' },
@@ -178,63 +112,148 @@ const sortItems = computed(() => {
   }
   return items
 })
-const sortBy = ref(null)
-const currentPage = ref(null)
 
-const isSortDescending = computed(() => queryStatusStore.isSortDescending)
-const isSortByID = computed(() => sortBy.value === 'id')
-const isSortByName = computed(() => sortBy.value === 'name')
-const isSortByDate = computed(() => sortBy.value === 'date')
+const SORT_ICONS = { id: 'mdi-sort-numeric', name: 'mdi-sort-alphabetical', date: 'mdi-sort-calendar' }
 
-onBeforeUpdate(() => {
-  sortBy.value = queryStatusStore.sortBy
-  currentPage.value = queryStatusStore.currentPage
+const sortIcon = computed(() =>
+  `${SORT_ICONS[queryStatusStore.sortBy]}-${queryStatusStore.isSortDescending ? 'descending' : 'ascending'}`)
+const sortDirectionLabel = computed(() =>
+  queryStatusStore.isSortDescending ? t('common.sort_descending') : t('common.sort_ascending'))
+
+// Coming back from an item, the list resumes at that item instead of at the top.
+const lastItem = queryStatusStore.lastItem
+const itemRefs = {}
+
+onMounted(() => {
+  itemRefs[lastItem]?.scrollIntoView({ block: 'center' })
 })
 
-function changePage (val) {
-  queryStatusStore.setPage(val)
-  emit('on-pagination', val)
+function setItemRef (id, component) {
+  itemRefs[id] = component?.$el
 }
 
-function changeSortByID () {
-  queryStatusStore.setSortBy(sortBy.value)
-  emit('on-sort-by-id', isSortByID.value)
+function n (number) {
+  return number.toLocaleString(locale.value)
+}
+
+function getItemLink (id) {
+  return localePath({
+    path: '/item/' + id,
+    query: { database: props.database, table: props.table }
+  })
+}
+
+function changePage (page) {
+  queryStatusStore.setPage(page)
+  queryStatusStore.setLastItem(null)
+  emit('on-pagination', page)
+}
+
+function changeSortBy (sortBy) {
+  queryStatusStore.setSortBy(sortBy)
+  queryStatusStore.setPage(1)
+  emit('on-sort-by-id', sortBy === 'id')
 }
 
 function changeSortDescending () {
-  queryStatusStore.setSortDescending(!isSortDescending.value)
-  emit('on-sort-descending', !isSortDescending.value)
-}
-
-function goToItem (id) {
-  emit('go-to-item', id)
+  queryStatusStore.setSortDescending(!queryStatusStore.isSortDescending)
+  emit('on-sort-descending', queryStatusStore.isSortDescending)
 }
 </script>
 
 <style scoped>
-.container-max {
-  max-width: 100% !important;
-  padding: 2px 0 0 0;
+.results {
+  margin-top: 24px;
 }
-.sort-select-field {
-  padding: 4px 0 0 0;
-  width: 90px;
+
+.results__subject {
+  margin-bottom: 16px;
 }
-:deep(.results-tab) {
-  color: #b71c1c !important;
-  font-weight: bold;
-  font-size: 0.95rem !important;
-  letter-spacing: 0.08em !important;
-  text-transform: uppercase !important;
-  cursor: default !important;
-  pointer-events: none;
+
+.results__empty {
+  padding-block: 32px;
 }
-:deep(.sort-select .v-field__input),
-:deep(.sort-select .v-label) {
-  font-size: 12px !important;
+
+.results__empty p {
+  max-width: 60ch;
+  margin-top: 8px;
+  color: var(--pb-ink-soft);
 }
-.sort-icon {
-  color: #757575;
-  font-size: 18px;
+
+.results__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+}
+
+.results__count {
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+.results__tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.results__sort {
+  width: 150px;
+}
+
+/* The rows reach a little past the text, for their background */
+.results__list {
+  margin: 12px -8px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.results__list li {
+  border-top: 1px solid var(--pb-line);
+}
+
+.results__item--last {
+  background: var(--pb-panel);
+}
+
+.result {
+  display: block;
+  padding: 12px 8px 13px;
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+
+.result__title {
+  display: block;
+  font-family: var(--v-font-heading);
+  font-size: 1.25rem;
+  line-height: 1.3;
+}
+
+.result:visited {
+  color: var(--pb-visited);
+}
+
+.result:hover .result__title {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: .15em;
+}
+
+.result__meta {
+  display: block;
+  margin-top: 2px;
+  line-height: 1.4;
+  color: var(--pb-ink-soft);
+}
+
+.result__id {
+  color: var(--pb-ink);
+}
+
+.results__pagination {
+  margin-top: 24px;
 }
 </style>

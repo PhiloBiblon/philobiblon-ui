@@ -1,42 +1,54 @@
 <template>
-  <div class="search-container" :class="{'welcome-container': isWelcome}">
-    <v-autocomplete
-      v-model:search="search"
-      rounded
-      variant="solo"
-      density="compact"
-      :items="displayItems"
-      item-value="id"
-      item-title="title"
-      class="search-bar"
-      :class="{welcome: isWelcome}"
-      style="max-width: 350px;"
-      :loading="loading"
-      color="primary"
-      prepend-inner-icon="mdi-magnify"
-      :placeholder="t('wiki.search.placeholder')"
-      hide-no-data
-      :custom-filter="() => true"
-      :item-props="item => item.desc ? { subtitle: item.desc } : {}"
-      @update:model-value="onItemSelected"
-    />
-  </div>
+  <v-autocomplete
+    ref="field"
+    v-model="selected"
+    v-model:search="search"
+    class="quick-search"
+    :class="`quick-search--${size}`"
+    variant="solo"
+    flat
+    hide-details
+    hide-no-data
+    menu-icon=""
+    prepend-inner-icon="mdi-magnify"
+    :density="size === 'hero' ? 'default' : 'compact'"
+    :items="displayItems"
+    item-value="id"
+    item-title="title"
+    :loading="loading"
+    :autofocus="autofocus"
+    :placeholder="t('wiki.search.placeholder')"
+    :aria-label="t('wiki.search.placeholder')"
+    :custom-filter="() => true"
+    :item-props="({ desc, disabled }) => ({ subtitle: desc, disabled })"
+    @update:model-value="onItemSelected"
+  />
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { GLOBAL_SEARCH_VARS } from '~/service/query.templates'
+import { exactIdFirst } from '~/service/quick-search'
+
+defineProps({
+  // 'bar' in the site header, 'hero' on the home page
+  size: { type: String, default: 'bar' },
+  autofocus: { type: Boolean, default: false }
+})
+
+const emit = defineEmits(['selected'])
 
 const { $wikibase } = useNuxtApp()
 const { t, locale } = useI18n()
 const { notifyError } = useNotifyError()
 const router = useRouter()
-const route = useRoute()
 const localePath = useLocalePath()
 
 const DEBOUNCE_MS = 300
 
+const field = ref(null)
+const selected = ref(null)
 const items = ref([])
 const search = ref('')
 const loading = ref(false)
@@ -48,15 +60,14 @@ let lastRequestId = 0
 const LABEL_MAX_DISPLAY = 80
 const DESC_MAX_DISPLAY = 100
 
-const isWelcome = computed(() => route.path.includes('Welcome'))
-
 const displayItems = computed(() => {
   if (!search.value || search.value.length < 2 || loading.value || debouncing.value) {
     return []
   }
   if (items.value.length === 0) {
+    // As an entry of the list: Vuetify opens the menu only when there is one
     const msg = indexLoading.value ? t('wiki.search.index_loading') : t('wiki.search.no_results')
-    return [{ id: null, title: msg, disabled: true }]
+    return [{ id: 'message', title: msg, disabled: true }]
   }
   return items.value
 })
@@ -90,7 +101,7 @@ async function searchItems (query) {
     )
     if (requestId !== lastRequestId) return
     indexLoading.value = res.indexLoading
-    items.value = res.indexLoading ? [] : customizeSearchData(res.results)
+    items.value = res.indexLoading ? [] : customizeSearchData(exactIdFirst(res.results, query))
   } catch (error) {
     if (requestId === lastRequestId) notifyError(error)
   } finally {
@@ -118,62 +129,43 @@ function truncate (text, maxLength) {
 }
 
 function onItemSelected (id) {
-  if (id) {
-    router.push(localePath(`/item/${id}`))
-  }
+  if (!id) return
+  router.push(localePath(`/item/${id}`))
+  emit('selected')
+  // The field stays on screen after navigating: leave it empty for the next search.
+  selected.value = null
+  nextTick(() => {
+    search.value = ''
+    field.value?.blur()
+  })
 }
 </script>
 
 <style scoped>
-.search-container {
-  display: flex;
-  background-color: white;
-}
-
-.search-container:not(.welcome-container) {
-  justify-content: end;
-  align-items: start;
-}
-
-.search-container.welcome-container {
-  align-items: center;
-  justify-content: center;
-}
-
-.search-bar {
+.quick-search {
   width: 100%;
+  max-width: 600px;
 }
 
-:deep(.search-bar .v-input__details) {
-  display: none;
+.quick-search :deep(.v-field) {
+  color: var(--pb-ink);
+  border-radius: 4px;
 }
 
-:deep(.v-autocomplete__menu-icon) {
-  display: none;
+.quick-search :deep(.v-field--focused) {
+  box-shadow: 0 0 0 3px rgb(255 255 255 / 45%);
 }
 
-:deep(.search-bar .v-field) {
-  border: 1px solid #dcdcdc;
-  transition: border-color 0.3s, box-shadow 0.3s;
+.quick-search :deep(input::placeholder) {
+  color: var(--pb-ink-soft);
+  opacity: 1;
 }
 
-:deep(.search-bar .v-field:hover),
-:deep(.search-bar .v-field--focused) {
-  border-color: #b71c1c;
-  box-shadow: 0 1px 6px rgba(183, 28, 28, 0.28);
+.quick-search--hero {
+  max-width: 680px;
 }
 
-:deep(.search-bar .v-field--focused .v-icon) {
-  color: #b71c1c;
-}
-
-:deep(.search-bar .v-field__overlay) {
-  display: none;
-}
-
-:deep(.item-subtitle) {
-  font-weight: normal;
-  font-size: 0.8rem;
-  color: #666;
+.quick-search--hero :deep(.v-field__input) {
+  font-size: 1.1875rem;
 }
 </style>

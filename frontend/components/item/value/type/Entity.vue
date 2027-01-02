@@ -1,6 +1,6 @@
 <template>
   <div v-if="!loading">
-    <template v-if="!isUserLogged">
+    <template v-if="!isEditing">
       <item-util-view-text-lang :value="valueToView" :tooltip="valueToView.item" />
     </template>
     <template v-else>
@@ -33,13 +33,13 @@
       />
     </template>
   </div>
+  <div v-else class="value-loading" />
 </template>
 
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useAuthStore } from '~/stores/auth'
-import { useBreadcrumbStore } from '~/stores/breadcrumb'
+import { useCurrentRecordStore } from '~/stores/currentRecord'
 
 defineOptions({ inheritAttrs: false })
 
@@ -56,8 +56,7 @@ const emit = defineEmits(['on-blur', 'new-value'])
 const { $wikibase } = useNuxtApp()
 const { locale, t } = useI18n()
 const config = useRuntimeConfig().public
-const authStore = useAuthStore()
-const breadcrumbStore = useBreadcrumbStore()
+const currentRecordStore = useCurrentRecordStore()
 
 const DEBOUNCE_MS = 300
 
@@ -70,7 +69,7 @@ const searching = ref(false)
 let debounceTimer = null
 let lastRequestId = 0
 
-const isUserLogged = computed(() => authStore.isLogged)
+const isEditing = useItemEditing()
 const propertyKey = computed(() => {
   const p = props.valueToView?.property
   return (p && typeof p === 'object') ? p.id : p
@@ -81,10 +80,10 @@ const isItemWithCustomOptions = computed(
 )
 
 onMounted(async () => {
-  if (isUserLogged.value) {
+  if (isEditing.value) {
     propertyAutocomplete.value = await $wikibase.getControlledVocabularyConfig(
-      breadcrumbStore.table,
-      breadcrumbStore.database
+      currentRecordStore.table,
+      currentRecordStore.database
     )
     await setOptionsAutocomplete()
   }

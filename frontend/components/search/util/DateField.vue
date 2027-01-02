@@ -1,39 +1,29 @@
 <template>
-  <div>
-    <div class="flex-container">
-      <v-text-field
-        v-model="beginValue"
-        class="date-input"
-        :disabled="disabled"
-        :label="label + '. ' + t('common.from')"
-        density="compact"
-        :placeholder="t('common.date_placeholder')"
-        @focus="showHint"
-        @blur="hideHint"
-        @change="validateBeginDate(beginValue)"
-      />
-      <v-text-field
-        v-model="endValue"
-        class="date-input"
-        :disabled="disabled"
-        :label="t('common.to')"
-        density="compact"
-        :placeholder="t('common.date_placeholder')"
-        @focus="showHint"
-        @blur="hideHint"
-        @change="validateEndDate(endValue)"
-      />
-    </div>
-    <div v-if="isHintVisible" class="message-container">
-      <v-tooltip max-width="40%" location="bottom" open-delay="200">
-        <template #activator="{ props: tooltipProps }">
-          <!-- eslint-disable-next-line vue/no-v-html -->
-          <span class="text-caption hint" v-bind="tooltipProps" v-html="hint && hint.length < hintMaxWidth ? $sanitize(hint) : ($sanitize(hint).substring(0, hintMaxWidth) + '...')" />
-        </template>
-        <!-- eslint-disable-next-line vue/no-v-html -->
-        <span v-html="$sanitize(hint)" />
-      </v-tooltip>
-    </div>
+  <div class="date-range" role="group" :aria-label="label">
+    <v-text-field
+      v-model="beginValue"
+      variant="outlined"
+      density="compact"
+      hide-details
+      :disabled="disabled"
+      :label="`${label}. ${t('common.from')}`"
+      :placeholder="t('common.date_placeholder')"
+      @change="validateBeginDate(beginValue)"
+    />
+    <v-text-field
+      v-model="endValue"
+      variant="outlined"
+      density="compact"
+      hide-details
+      :disabled="disabled"
+      :label="t('common.to')"
+      :placeholder="t('common.date_placeholder')"
+      @change="validateEndDate(endValue)"
+    >
+      <template #append-inner>
+        <search-util-help-tooltip :text="hint" :label="label" />
+      </template>
+    </v-text-field>
   </div>
 </template>
 
@@ -47,18 +37,16 @@ const props = defineProps({
   label: { type: String, default: '' },
   value: { type: Object, default: null },
   hint: { type: String, default: '' },
-  disabled: { type: Boolean, default: false },
-  hintMaxWidth: { type: Number, default: 50 }
+  disabled: { type: Boolean, default: false }
 })
 
 const emit = defineEmits(['update-begin-date', 'update-end-date'])
 
-const { $notification, $sanitize } = useNuxtApp()
+const { $notification } = useNuxtApp()
 const { t } = useI18n()
 
 const beginValue = ref(null)
 const endValue = ref(null)
-const isHintVisible = ref(false)
 
 const PARTIAL_DATE_REGEXES = [
   /^\d{4}$/,
@@ -104,38 +92,12 @@ function validateDate (date) {
   }
   return date
 }
-
-function showHint () {
-  isHintVisible.value = true
-}
-
-function hideHint () {
-  isHintVisible.value = false
-}
 </script>
 
 <style scoped>
-.flex-container {
-  display: flex;
-  gap: 16px;
-}
-
-.message-container {
-  display: flex;
-  align-items: center;
-  margin: 0;
-}
-
-:deep(.v-input__control .v-text-field__details) {
-  height: 0px !important;
-  min-height: 0px !important;
-}
-
-.hint {
-  color: rgba(0, 0, 0, 0.6);
-}
-
-.date-input {
-  width: 165px;
+.date-range {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 8px;
 }
 </style>

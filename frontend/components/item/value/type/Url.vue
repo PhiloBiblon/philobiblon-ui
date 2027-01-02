@@ -1,6 +1,6 @@
 <template>
   <div>
-    <template v-if="!isUserLogged">
+    <template v-if="!isEditing">
       <item-util-image-preview
         v-if="isImage"
         :src="imageLink"
@@ -12,17 +12,12 @@
         v-if="isImage === false"
         :href="valueToView.value"
         target="_blank"
-      >
-        {{ valueToView.value }}
-      </a>
-      <v-icon
-        v-if="!isImage"
-      >
-        mdi-link
-      </v-icon>
+        rel="noopener"
+      >{{ valueToView.value }}</a>
     </template>
     <template v-else>
       <item-util-edit-text-field
+        :label="label"
         :value="valueToView_.value"
         :save="editValue"
         :delete="deleteValue"
@@ -37,12 +32,12 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useAuthStore } from '~/stores/auth'
 import { formatImageMetadata } from '~/service/images'
 
 defineOptions({ inheritAttrs: false })
 
 const props = defineProps({
+  label: { type: String, default: null },
   valueToView: { type: Object, default: null },
   type: { type: String, required: true },
   save: { type: Function, default: null },
@@ -53,14 +48,13 @@ const props = defineProps({
 const emit = defineEmits(['on-blur', 'new-value'])
 
 const { t, locale } = useI18n()
-const authStore = useAuthStore()
 
 const isImage = ref(false)
 const imageLink = ref(null)
 const imageSize = ref(null)
 const imageMetadata = computed(() => formatImageMetadata(imageSize.value ?? {}, locale.value))
 const valueToView_ = reactive({ ...props.valueToView })
-const isUserLogged = computed(() => authStore.isLogged)
+const isEditing = useItemEditing()
 
 onMounted(() => {
   isImageUrl(props.valueToView.value).then(({ isImage: loaded, width, height }) => {

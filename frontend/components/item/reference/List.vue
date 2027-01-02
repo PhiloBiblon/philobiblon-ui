@@ -1,52 +1,35 @@
 <template>
-  <v-data-table
-    v-if="valueToView && Object.keys(snaks).length"
-    :key="valueToView.hash"
-    :items="snaks"
-    hide-default-header
-    hide-default-footer
-    :items-per-page="snaks.length"
-    class="elevation-1 mt-1 mb-3 bg-gray"
-  >
-    <template #item="{ item, index }">
-      <tr :key="valueToView.hash" class="table-row">
-        <td :class="isUserLogged ? 'table-cell-value-edit' : 'table-cell'" class="col-4">
-          <span>{{ item.propertyLabel.value }}</span>
-        </td>
-        <td :class="isUserLogged ? 'table-cell-value-edit' : 'table-cell'" class="col-8">
+  <div v-if="valueToView && snaks.length" :key="valueToView.hash" class="reference">
+    <dl>
+      <div v-for="(item, index) in snaks" :key="item.property" class="reference__row">
+        <dt>{{ item.propertyLabel.value }}</dt>
+        <dd>
           <item-reference-values
-            v-if="item.property"
             :key="`${valueToView.hash}-${index}`"
             :claim="claim"
             :values="item.data"
+            :label="item.propertyLabel.value"
             :reference="valueToView"
             @create-reference="updateReference($event)"
             @delete-reference="emit('delete-reference', $event)"
           />
-        </td>
-      </tr>
-    </template>
-    <template v-if="isUserLogged" #[`body.append`]>
-      <tr>
-        <td :colspan="2" class="full-width">
-          <item-reference-create
-            :key="valueToView.hash"
-            class="mt-5"
-            :claim="claim"
-            :value="valueToView"
-            :table="table"
-            @create-reference="updateReference($event)"
-          />
-        </td>
-      </tr>
-    </template>
-  </v-data-table>
+        </dd>
+      </div>
+    </dl>
+    <item-reference-create
+      v-if="isEditing"
+      :key="valueToView.hash"
+      :claim="claim"
+      :value="valueToView"
+      :table="table"
+      @create-reference="updateReference($event)"
+    />
+  </div>
 </template>
 
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useAuthStore } from '~/stores/auth'
 
 const props = defineProps({
   claim: { type: Object, required: true },
@@ -58,12 +41,11 @@ const emit = defineEmits(['delete-reference'])
 
 const { $wikibase } = useNuxtApp()
 const { locale } = useI18n()
-const authStore = useAuthStore()
 
 const properties = ref([])
 const valueToView = ref(null)
 
-const isUserLogged = computed(() => authStore.isLogged)
+const isEditing = useItemEditing()
 
 const snaks = computed(() => {
   if (!valueToView.value) { return [] }
@@ -104,25 +86,21 @@ async function updateReference (data) {
 </script>
 
 <style scoped>
-.bg-gray {
-  background-color: rgb(247, 245, 245);
+.reference + .reference {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dotted var(--pb-line-strong);
 }
 
-.table-row {
-  background-color: rgb(247, 245, 245);
-}
-.table-cell {
-  border: none;
-  word-wrap: break-word;
-  overflow-wrap: break-word;
-  white-space: normal;
+.reference__row {
+  display: grid;
+  grid-template-columns: minmax(110px, 170px) minmax(0, 1fr);
+  gap: 0 16px;
+  padding-block: 2px;
 }
 
-.table-cell-value-edit {
-  padding-top: 8px !important;
-}
-
-.table-cell:last-child {
-  border-right: none;
+.reference__row dt {
+  line-height: 1.5;
+  color: var(--pb-ink-soft);
 }
 </style>

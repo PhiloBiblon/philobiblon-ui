@@ -1,11 +1,13 @@
 <template>
-  <v-text-field
+  <component
+    :is="multiline ? VTextarea : VTextField"
     ref="myTextField"
     v-model="currentText"
-    :type="type"
     density="compact"
+    single-line
     autocomplete="off"
-    v-bind="$attrs"
+    v-bind="{ ...(multiline ? { rows: 1, autoGrow: true } : { type }), ...$attrs }"
+    @keydown.enter="multiline && $event.preventDefault()"
     @blur="blur"
     @focus="focus"
     @update:model-value="handleInput"
@@ -14,70 +16,28 @@
       <slot :name="slotName" v-bind="slotData || {}" />
     </template>
     <template #append-inner>
-      <v-btn
-        v-if="focussed && isEditable"
-        variant="text"
-        icon
-        density="compact"
-        class="action-btn"
-        @click.stop="edit"
-      >
-        <v-tooltip location="top">
-          <template #activator="{ props: btnProps }">
-            <v-icon v-bind="btnProps" color="#616161" size="22">
-              mdi-check
-            </v-icon>
-          </template>
-          <span>{{ t("common.save") }}</span>
-        </v-tooltip>
-      </v-btn>
-      <v-btn
-        v-if="focussed"
-        variant="text"
-        icon
-        density="compact"
-        class="action-btn"
-        @click.stop="restore"
-      >
-        <v-tooltip location="top">
-          <template #activator="{ props: btnProps }">
-            <v-icon v-bind="btnProps" color="#616161" size="22">
-              mdi-close
-            </v-icon>
-          </template>
-          <span>{{ t("common.cancel") }}</span>
-        </v-tooltip>
-      </v-btn>
-      <v-btn
-        v-if="focussed && isEditable"
-        variant="text"
-        icon
-        density="compact"
-        class="action-btn"
-        @click.stop="deleteValue"
-      >
-        <v-tooltip location="top">
-          <template #activator="{ props: btnProps }">
-            <v-icon v-bind="btnProps" color="#616161" size="22">
-              mdi-trash-can
-            </v-icon>
-          </template>
-          <span>{{ t("common.remove") }}</span>
-        </v-tooltip>
-      </v-btn>
+      <!-- Pressing a button must not take the focus from the field: its buttons go away on blur -->
+      <span class="field-actions" @mousedown.prevent>
+        <item-util-action-button v-if="focussed && isEditable" icon="mdi-check" :label="t('common.save')" @click.stop="edit" />
+        <item-util-action-button v-if="focussed" icon="mdi-close" :label="t('common.cancel')" @click.stop="restore" />
+        <item-util-action-button v-if="focussed && isRemovable" icon="mdi-trash-can-outline" :label="t('common.remove')" @click.stop="deleteValue" />
+      </span>
     </template>
-  </v-text-field>
+  </component>
 </template>
 
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { VTextarea, VTextField } from 'vuetify/components'
 
 defineOptions({ inheritAttrs: false })
 
 const props = defineProps({
   value: { type: String, default: null },
   type: { type: String, default: 'text' },
+  // Grows with a long text, which is still a single paragraph
+  multiline: { type: Boolean, default: false },
   save: { type: Function, default: null },
   delete: { type: Function, default: null },
   mode: { type: String, default: 'edit' }
@@ -95,9 +55,14 @@ const consolidatedText = ref(null)
 const focussed = ref(false)
 
 const isEditable = computed(() => props.mode === 'edit')
+const isRemovable = computed(() => isEditable.value && !!props.delete)
 
 watch(() => props.value, (newValue) => {
-  currentText.value = newValue
+  // What is being typed stays when the stored value changes under it, e.g. on saving an earlier text
+  const isTyping = focussed.value && currentText.value !== consolidatedText.value
+  if (!isTyping) {
+    currentText.value = newValue
+  }
   consolidatedText.value = newValue
 })
 
@@ -123,14 +88,20 @@ function handleInput () {
 }
 
 async function edit () {
+  const newText = currentText.value
   if (isEditable.value && props.save) {
-    await props.save(currentText.value, consolidatedText.value)
+    await props.save(newText, consolidatedText.value)
       .then((response) => {
         if (response) {
           if (!response.success) {
             throw new Error(response.info)
           }
-          consolidatedText.value = currentText.value
+          consolidatedText.value = newText
+          // Leaving the field while it was being saved has put the old text back
+          if (!focussed.value) {
+            currentText.value = newText
+            emit('new-value', newText)
+          }
           $notification.success(t('messages.success.updated'))
         }
       })
@@ -138,7 +109,10 @@ async function edit () {
         notifyError(error)
       })
   }
-  myTextField.value?.blur?.()
+  // Leaving the field drops what is not saved: stay in it if more was typed while saving
+  if (currentText.value === newText) {
+    myTextField.value?.blur?.()
+  }
 }
 
 function restore () {
@@ -166,9 +140,8 @@ async function deleteValue () {
 </script>
 
 <style scoped>
-:deep(.v-field__input) {
-  min-height: 28px !important;
-  padding-bottom: 0 !important;
+.field-actions {
+  display: flex;
 }
 
 :deep(.v-input__details) {

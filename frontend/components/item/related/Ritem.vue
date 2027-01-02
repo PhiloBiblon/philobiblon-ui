@@ -1,49 +1,31 @@
 <template>
-  <v-expansion-panels class="mb-2">
-    <v-expansion-panel class="cnum">
-      <v-expansion-panel-title class="cnum">
-        <div class="ritem-header">
-          <div>
-            <span class="mb-0 ml-3">#{{ index + 1 }}</span>
-            <NuxtLink class="ml-1 text-black" :to="url">
-              <span>{{ pbid }}</span>
-            </NuxtLink>
-            <span class="ml-1">
-              <item-util-view-text-lang :value="label" />
-            </span>
-          </div>
-          <div v-if="linkingQualifiers.length" class="ritem-qualifiers text-caption text-grey mt-1">
-            <span v-for="(q, i) in linkingQualifiers" :key="q.property">
-              <span class="font-weight-medium">{{ q.propLabel }}</span>:
-              {{ q.valueDisplay }}<span v-if="i < linkingQualifiers.length - 1"> · </span>
-            </span>
-          </div>
-        </div>
-      </v-expansion-panel-title>
-      <v-expansion-panel-text>
-        <div>
-          <item-claims :table="table" :item="item" :claims="claims" />
-        </div>
-      </v-expansion-panel-text>
-    </v-expansion-panel>
-  </v-expansion-panels>
+  <li class="ritem">
+    <NuxtLink :to="url" class="ritem__title">
+      <item-util-view-text-lang v-if="label?.value" :value="label" />
+      <template v-else>{{ pbid }}</template>
+    </NuxtLink>
+    <p class="ritem__meta">
+      {{ pbid }}
+      <template v-for="q in linkingQualifiers" :key="q.property"> · {{ q.propLabel }}: {{ q.valueDisplay }}</template>
+    </p>
+    <item-util-disclosure :label="t('item.show_details')">
+      <item-claims :table="table" :item="item" :claims="claims" />
+    </item-util-disclosure>
+  </li>
 </template>
 
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-defineOptions({ inheritAttrs: false })
-
 const props = defineProps({
   table: { type: String, required: true },
   value: { type: Object, default: null },
-  index: { type: Number, default: null },
   itemId: { type: String, default: null }
 })
 
 const { $wikibase } = useNuxtApp()
-const { locale } = useI18n()
+const { t, locale } = useI18n()
 const { notifyError } = useNotifyError()
 const localePath = useLocalePath()
 
@@ -123,18 +105,21 @@ async function extractLinkingQualifiers (entityClaims, requestId) {
 </script>
 
 <style scoped>
-.v-expansion-panel-title.cnum {
-  background-color: rgb(247, 245, 245);
+.ritem {
+  padding-block: 8px;
 }
-:deep(.v-expansion-panel-text__wrapper),
-:deep(.claim-values) {
-  background-color: white !important;
+
+.ritem + .ritem {
+  border-top: 1px dotted var(--pb-line-strong);
 }
-.ritem-header {
-  display: flex;
-  flex-direction: column;
+
+.ritem__title {
+  font-family: var(--v-font-heading);
+  font-size: 1.1875rem;
+  line-height: 1.3;
 }
-.ritem-qualifiers {
-  padding-left: 12px;
+
+.ritem__meta {
+  color: var(--pb-ink-soft);
 }
 </style>

@@ -1,39 +1,62 @@
 <template>
-  <v-container>
-    <search-simple />
-    <!-- eslint-disable-next-line vue/no-v-html -->
-    <div v-if="contentToView" v-html="contentToView" />
-  </v-container>
+  <div>
+    <template v-if="isHome">
+      <home-hero />
+      <home-record-types />
+    </template>
+    <div class="wrap wiki">
+      <!-- eslint-disable-next-line vue/no-v-html -->
+      <article v-if="contentToView" class="prose" v-html="contentToView" />
+      <item-util-load-error v-else-if="loadError" @retry="load" />
+      <v-skeleton-loader v-else-if="loading" class="prose" type="heading, paragraph, paragraph, paragraph" />
+    </div>
+  </div>
 </template>
 
 <script setup>
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useBreadcrumbStore } from '~/stores/breadcrumb'
 
 const { $wikibase, $sanitize } = useNuxtApp()
-const { t, locale } = useI18n()
+const { locale } = useI18n()
 const route = useRoute()
 const localePath = useLocalePath()
-const breadcrumbStore = useBreadcrumbStore()
 const baseURL = useRuntimeConfig().app.baseURL.replace(/\/$/, '')
 
 const pageName = route.params.page
 const wikiPage = getWikiPage(pageName)
 const contentToView = ref(null)
+const loading = ref(true)
+const loadError = ref(false)
 
-onMounted(async () => {
-  breadcrumbStore.setItems([
-    { title: t(removeLocalePrefix(pageName)), disabled: true }
-  ])
-  const html = await $wikibase.getWikibasePage(wikiPage).then(contentPage)
-  contentToView.value = prepareContent(html)
+const isHome = computed(() => removeLocalePrefix(pageName) === 'Welcome')
+
+// The wiki pages carry their own translated heading.
+useHead({
+  title: () => isHome.value || !contentToView.value
+    ? null
+    : new DOMParser().parseFromString(contentToView.value, 'text/html').querySelector('h1')?.textContent
 })
+
+onMounted(load)
+
+async function load () {
+  loading.value = true
+  loadError.value = false
+  try {
+    const html = await $wikibase.getWikibasePage(wikiPage).then(contentPage)
+    contentToView.value = prepareContent(html)
+  } catch (error) {
+    console.error(error)
+    loadError.value = true
+  } finally {
+    loading.value = false
+  }
+}
 
 function prepareContent (html) {
   return $sanitize(html)
     .replaceAll('<a href="#', '<a href="' + window.location.pathname + '#')
-    .replaceAll('<blockquote>', '<blockquote style="padding-left: 50px;">')
     .replace(/href="(?!https?:|\/|#|mailto:)([^"]+)"/g, (_, path) => {
       const hasLocale = ['en', 'ca', 'es', 'gl', 'pt'].some(l => path.startsWith(l + '/'))
       return hasLocale ? `href="${baseURL}/${path}"` : `href="${baseURL}/${locale.value}/${path}"`
@@ -92,7 +115,7 @@ function parseInternalLink (link, text) {
 </script>
 
 <style scoped>
-:deep([id]) {
-  scroll-margin-top: 64px;
+.wiki {
+  padding-top: 32px;
 }
 </style>

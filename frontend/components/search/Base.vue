@@ -1,59 +1,65 @@
 <template>
-  <div class="content">
+  <div class="wrap">
+    <page-heading
+      :title="t(`menu.item.search.item.${table}.label`)"
+      :subtitle="t(`menu.item.search.item.${table}.desc`)"
+    >
+      <v-btn variant="text" prepend-icon="mdi-help-circle-outline" :to="localePath('/wiki/Help')">
+        {{ t('menu.item.help.label') }}
+      </v-btn>
+      <v-btn
+        v-if="authStore.isLogged"
+        variant="outlined"
+        prepend-icon="mdi-plus"
+        :to="localePath(`/item/${table}/create`)"
+      >
+        {{ t('search.button.create_item') }}
+      </v-btn>
+    </page-heading>
     <search-filters
       ref="qs"
       :table="table"
       :form="form"
-      :waiting-results="waitingResults"
       @on-search="countAndSearch"
       @back-search="clearResults"
       @clear-search="clearResults"
-      @database-change="onDatabaseChange"
     />
     <search-results
-      ref="qr"
+      v-if="showResults && !waitingResults"
       :table="table"
       :sparql-query="sparqlQuery"
       :results="results"
       :total-results="totalResults"
-      :results-per-page="resultsPerPage"
+      :results-per-page="RESULTS_PER_PAGE"
       :subject="searchedSubject"
       :database="activeDatabase"
-      :show-results="showResults && !waitingResults"
       @on-sort-by-id="search"
       @on-sort-descending="search"
-      @on-pagination="search"
-      @go-to-item="goToItem"
+      @on-pagination="changePage"
     />
-    <div v-if="waitingResults" class="spinner-container">
-      <v-progress-circular
-        size="50"
-        width="5"
-        indeterminate
-        color="primary"
-      />
+    <div v-if="waitingResults" class="results-loading">
+      <p role="status">{{ t('search.results.searching') }}</p>
+      <v-skeleton-loader v-for="n in 8" :key="n" type="list-item-two-line" />
     </div>
   </div>
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useBreadcrumbStore } from '~/stores/breadcrumb'
-import { useQueryStatusStore } from '~/stores/queryStatus'
+import { useAuthStore } from '~/stores/auth'
+import { lastRun, RESULTS_PER_PAGE, useQueryStatusStore } from '~/stores/queryStatus'
 
 const props = defineProps({
   table: { type: String, default: null },
-  formDefinition: { type: Object, default: null },
-  breadcrumbItems: { type: Array, default: null }
+  formDefinition: { type: Object, default: null }
 })
 
 const { $wikibase } = useNuxtApp()
-const { locale } = useI18n()
+const { t, locale } = useI18n()
 const { notifyError } = useNotifyError()
-const router = useRouter()
 const localePath = useLocalePath()
-const breadcrumbStore = useBreadcrumbStore()
+const authStore = useAuthStore()
 const queryStatusStore = useQueryStatusStore()
 
 const form = ref(null)
@@ -61,7 +67,6 @@ const showResults = ref(false)
 const waitingCount = ref(false)
 const waitingItems = ref(false)
 const sparqlQuery = ref(null)
-const resultsPerPage = 50
 const results = ref([])
 const totalResults = ref(0)
 const searchedSubject = ref(null)
@@ -70,6 +75,8 @@ let searchErrorShown = false
 
 const waitingResults = computed(() => waitingItems.value || waitingCount.value)
 const activeDatabase = computed(() => form.value?.input?.group?.value || 'ALL')
+
+useHead({ title: () => t(`menu.item.search.item.${props.table}.label`) })
 
 if (queryStatusStore.currentTable !== props.table) {
   queryStatusStore.resetStatus(props.table)
@@ -84,14 +91,8 @@ if (queryStatusStore.showResults === true) {
   countAndSearch()
 }
 
-onMounted(() => {
-  breadcrumbStore.setItems(props.breadcrumbItems)
-  breadcrumbStore.setClass('large-font-breadcrumb')
-})
-
-onBeforeUnmount(() => {
-  breadcrumbStore.setClass('')
-})
+// See middleware/search-scroll.global.js. The results move on to the last item once shown.
+onMounted(() => window.scrollTo(0, 0))
 
 function countAndSearch () {
   searchErrorShown = false
@@ -111,15 +112,19 @@ function captureSearchedSubject () {
 }
 
 function count () {
+  const run = ++lastRun.count
   waitingCount.value = true
   $wikibase.runSparqlQuery($wikibase.$query.countQuery(props.table, form.value, locale.value), true)
     .then((res) => {
+      if (run !== lastRun.count) return
       const raw = res[0]
       const parsed = typeof raw === 'object' ? parseInt(raw?.count ?? '', 10) : parseInt(raw ?? '', 10)
       totalResults.value = Number.isNaN(parsed) ? 0 : parsed
+      queryStatusStore.setTotalResults(totalResults.value)
       waitingCount.value = false
     })
     .catch((err) => {
+      if (run !== lastRun.count) return
       waitingCount.value = false
       if (!searchErrorShown) {
         searchErrorShown = true
@@ -131,18 +136,20 @@ function count () {
 }
 
 function search () {
+  const run = ++lastRun.items
   waitingItems.value = true
-  sparqlQuery.value = $wikibase.$query.itemsQuery(props.table, form.value, locale.value, resultsPerPage)
+  sparqlQuery.value = $wikibase.$query.itemsQuery(props.table, form.value, locale.value, RESULTS_PER_PAGE)
   results.value = []
   $wikibase.runSparqlQuery(sparqlQuery.value)
     .then((res) => {
-      Object.entries(res).forEach(
-        ([, result]) => results.value.push(result)
-      )
+      if (run !== lastRun.items) return
+      results.value = Object.values(res)
+      queryStatusStore.setResultItems(results.value.map(result => result.item))
       waitingItems.value = false
       showResults.value = true
     })
     .catch((err) => {
+      if (run !== lastRun.items) return
       waitingItems.value = false
       qs.value?.back()
       if (!searchErrorShown) {
@@ -154,7 +161,14 @@ function search () {
     })
 }
 
+function changePage () {
+  window.scrollTo({ top: 0 })
+  search()
+}
+
 function clearResults () {
+  lastRun.count++
+  lastRun.items++
   showResults.value = false
   waitingCount.value = false
   waitingItems.value = false
@@ -163,33 +177,22 @@ function clearResults () {
   queryStatusStore.setPage(1)
   queryStatusStore.setSortBy('name')
   queryStatusStore.setSortDescending(false)
-}
-
-function onDatabaseChange (_newDatabase) {
-  // Database is now tracked in form.input.group.value
-}
-
-function goToItem (id) {
-  router.push(
-    localePath({
-      path: '/item/' + id,
-      query: {
-        database: activeDatabase.value,
-        table: props.table
-      }
-    })
-  )
+  queryStatusStore.setResultItems([])
+  queryStatusStore.setLastItem(null)
 }
 </script>
 
 <style scoped>
-.content {
-  min-height: 820px;
+.results-loading {
+  margin-top: 24px;
 }
-.spinner-container {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  min-height: 300px;
+
+.results-loading p {
+  margin-bottom: 8px;
+  color: var(--pb-ink-soft);
+}
+
+.results-loading :deep(.v-skeleton-loader__bone) {
+  margin-inline-start: 0;
 }
 </style>

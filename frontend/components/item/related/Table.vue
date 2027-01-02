@@ -1,43 +1,30 @@
 <template>
-  <v-container v-if="items.length || loadError" class="mt-2">
-    <div v-if="loadError">
-      <div class="text-grey">
-        {{ t(references.label) }}
-      </div>
-      <v-alert type="error" density="compact" class="mt-2">
-        {{ t('messages.error.sparql_failed') }}
-        <template #append>
-          <v-btn variant="outlined" size="small" @click="load()">
-            {{ t('common.retry') }}
-          </v-btn>
-        </template>
-      </v-alert>
-    </div>
-    <template v-else>
-      <div class="text-grey">
-        {{ t(references.label) }} : {{ total }} {{ t('common.items') }}
-      </div>
+  <section ref="section" class="related" tabindex="-1">
+    <h3 class="related__title">
+      {{ t(references.label) }}
+      <span class="related__total">{{ total.toLocaleString(locale) }}</span>
+    </h3>
+    <item-util-load-error v-if="loadError" class="mt-2" @retry="load" />
+    <v-skeleton-loader v-else-if="loading && !items.length" type="list-item-two-line@2" class="related__loading" />
+    <ol v-else class="related__list" :aria-busy="loading">
       <item-related-ritem
         v-for="(value, index) in items"
         :key="`related-item-${index}-${value.item}`"
         :table="table"
         :item-id="itemId"
-        :index="index + ((currentPage - 1) * resultsPerPage)"
         :value="value"
-        class="mt-2"
       />
-      <div class="text-center">
-        <v-pagination
-          v-if="total > resultsPerPage"
-          v-model="currentPage"
-          :length="Math.ceil(total / resultsPerPage)"
-          :total-visible="3"
-          density="compact"
-          @update:model-value="changePage"
-        />
-      </div>
-    </template>
-  </v-container>
+    </ol>
+    <v-pagination
+      v-if="total > resultsPerPage"
+      v-model="currentPage"
+      class="related__pagination"
+      :length="Math.ceil(total / resultsPerPage)"
+      :total-visible="3"
+      density="comfortable"
+      @update:model-value="changePage"
+    />
+  </section>
 </template>
 
 <script setup>
@@ -52,9 +39,11 @@ const props = defineProps({
 })
 
 const { $wikibase } = useNuxtApp()
-const { t } = useI18n()
+const { t, locale } = useI18n()
 
+const section = ref(null)
 const items = ref([])
+const loading = ref(true)
 const currentPage = ref(1)
 const loadError = ref(false)
 const resultsPerPage = props.references?.resultsPerPage ?? 10
@@ -69,11 +58,14 @@ onMounted(async () => {
 // item page runs several of these queries and a SPARQL outage would flood the screen.
 async function load () {
   loadError.value = false
+  loading.value = true
   try {
     items.value = await fetchItems()
   } catch (error) {
     console.error('Error loading related items:', error)
     loadError.value = true
+  } finally {
+    loading.value = false
   }
 }
 
@@ -83,7 +75,44 @@ function fetchItems () {
   )
 }
 
-function changePage () {
-  return load()
+async function changePage () {
+  await load()
+  // The pages differ in height: keep the start of the list in view.
+  section.value?.scrollIntoView({ block: 'nearest' })
 }
 </script>
+
+<style scoped>
+.related {
+  padding-block: 14px;
+  border-top: 1px solid var(--pb-line);
+}
+
+.related__title {
+  font-size: 1rem;
+  font-weight: 650;
+}
+
+.related__total {
+  margin-inline-start: 6px;
+  font-weight: 400;
+  color: var(--pb-ink-soft);
+}
+
+.related__loading :deep(.v-skeleton-loader__bone) {
+  margin-inline-start: 0;
+}
+
+.related__list {
+  padding: 0;
+  list-style: none;
+}
+
+.related__list[aria-busy='true'] {
+  opacity: .5;
+}
+
+.related__pagination {
+  margin-top: 8px;
+}
+</style>

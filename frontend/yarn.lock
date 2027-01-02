@@ -1287,10 +1287,17 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@fontsource/roboto@npm:^5.2.10":
-  version: 5.2.10
-  resolution: "@fontsource/roboto@npm:5.2.10"
-  checksum: 10c0/abadfcaefbe2196bbd36d9258b336063f721894a3624a9639da00792583c565bfd0748ef978f91a38c3c0de8d247615c9be92a763184c085c630fa43f04b1cd9
+"@fontsource-variable/alegreya@npm:^6.0.2":
+  version: 6.0.2
+  resolution: "@fontsource-variable/alegreya@npm:6.0.2"
+  checksum: 10c0/fa1cf66de59518c816ae7205f006bd2d17e773e3f5101ccd6a9a3f374677c5d0036124f8cb05963e93340f5ec3822af2f4ca5fb175bf5ef1da0d4f5cb9283d4c
+  languageName: node
+  linkType: hard
+
+"@fontsource-variable/source-sans-3@npm:^6.0.2":
+  version: 6.0.2
+  resolution: "@fontsource-variable/source-sans-3@npm:6.0.2"
+  checksum: 10c0/501883daea2e8454f265e01e0617be56e74d38c9684e4a3eddea8e0f689b6b30fa96302716de30fd5f154c2b322cdb74da1bb0d13b54b4fc5b421fd8f2ef8eea
   languageName: node
   linkType: hard
 
@@ -8651,7 +8658,8 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "philobiblon-viewer@workspace:."
   dependencies:
-    "@fontsource/roboto": "npm:^5.2.10"
+    "@fontsource-variable/alegreya": "npm:^6.0.2"
+    "@fontsource-variable/source-sans-3": "npm:^6.0.2"
     "@kyvg/vue3-notification": "npm:^3.4.2"
     "@mdi/font": "npm:^7.4.47"
     "@nuxt/eslint": "npm:^1.15.2"

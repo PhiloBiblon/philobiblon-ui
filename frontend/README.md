@@ -59,9 +59,9 @@ Both `BASE_URL` and `API_BASE_URL` are baked into the SPA at build time — sett
 | `layouts/` | App shell (`default.vue`) and error page |
 | `pages/` | File-based routing — `[param]` syntax for dynamic segments |
 | `plugins/` | Nuxt plugins (client-only, run before app mount) |
-| `public/` | Static assets served at `/` (flags, logos, favicons) |
+| `public/` | Static assets served at `/` (logos, favicons) |
 | `service/` | Plain JS service classes injected via plugins |
-| `stores/` | Pinia stores (auth, breadcrumb, itemCache, queryCache, queryStatus) |
+| `stores/` | Pinia stores (auth, currentRecord, itemCache, queryCache, queryStatus) |
 | `lang/` | i18n locale files (en, ca, es, gl, pt) |
 
 ## Environment variables

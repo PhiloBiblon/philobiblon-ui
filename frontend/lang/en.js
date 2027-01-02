@@ -4,8 +4,6 @@ export default {
     retry: 'Retry',
     label: 'Label',
     property: 'Property',
-    properties: 'Properties',
-    per_page: 'per page',
     value: 'Value',
     no_data: 'No data available',
     type_to_search: 'Type to search',
@@ -30,12 +28,15 @@ export default {
     remove: 'remove',
     cancel: 'Cancel',
     create: 'Create',
-    items: 'items',
     sort_ascending: 'Ascending',
     sort_descending: 'Descending',
     view_on_map: 'View on map'
   },
   menu: {
+    label: 'Main menu',
+    toggle: 'Open or close the menu',
+    close_search: 'Close search',
+    skip_to_content: 'Skip to content',
     item: {
       welcome: {
         label: 'Welcome'
@@ -44,34 +45,44 @@ export default {
         label: 'Search',
         item: {
           texid: {
-            label: 'Work'
+            label: 'Work',
+            desc: 'Texts and their authors'
           },
           libid: {
-            label: 'Library'
+            label: 'Library',
+            desc: 'Libraries and archives that hold the sources'
           },
           insid: {
-            label: 'Institution'
+            label: 'Institution',
+            desc: 'Convents, religious orders, universities and other bodies'
           },
           bioid: {
-            label: 'Person'
+            label: 'Person',
+            desc: 'Authors, translators, scribes, printers and owners'
           },
           bibid: {
-            label: 'Reference'
+            label: 'Reference',
+            desc: 'Secondary bibliography: books, articles and catalogues'
           },
           manid: {
-            label: 'MsEd'
+            label: 'MsEd',
+            desc: 'Manuscripts and printed editions'
           },
           geoid: {
-            label: 'Geography'
+            label: 'Geography',
+            desc: 'Places linked to texts, people and books'
           },
           subid: {
-            label: 'Subject'
+            label: 'Subject',
+            desc: 'Subject headings'
           },
           cnum: {
-            label: 'Textual Witness'
+            label: 'Textual Witness',
+            desc: 'Each surviving copy of a work, manuscript or printed'
           },
           copid: {
-            label: 'Additional Copy'
+            label: 'Additional Copy',
+            desc: 'Other surviving copies of a printed edition'
           }
         }
       },
@@ -109,6 +120,21 @@ export default {
             label: 'Additional copy'
           }
         }
+      },
+      help: {
+        label: 'Help'
+      },
+      resources: {
+        label: 'Resources'
+      },
+      how_to_cite: {
+        label: 'How to cite PhiloBiblon'
+      },
+      collaborate: {
+        label: 'Collaborate'
+      },
+      about: {
+        label: 'About PhiloBiblon'
       }
     }
   },
@@ -127,19 +153,25 @@ export default {
     }
   },
   welcome: {
-    title: 'Welcome'
+    tagline: 'Texts in the Romance vernaculars of the Iberian Peninsula, from the Middle Ages to the early Renaissance',
+    search_hint: 'Works, people, manuscripts, places… by name or PhiloBiblon ID',
+    record_types: 'Search by type of record'
   },
   search: {
     form: {
       common: {
         find_text: 'Find text',
         index_loading: 'Preparing search data, this may take a moment…',
+        field_help: 'Help: {field}',
         section: {
           advanced: 'Advanced search',
           external_description: 'External description'
         },
         group: {
-          label: 'Database'
+          label: 'Database',
+          beta: 'Spanish',
+          bitagap: 'Galician-Portuguese',
+          biteca: 'Catalan'
         },
         group_all: {
           label: 'All'
@@ -185,6 +217,7 @@ export default {
           hint: 'To search for a personal name as the <b>Author</b> of a text in WORK, use any form of the name, original, translated, or a variant. For example, search for “Benedictus”, “Bento”, “Benet”, or “Benito.”<br/>On all other search pages and in all other fields, such as (associated) persons, authors of secondary references, previous owners, translators, patrons, copyists, publishers, that is, for any personal name searched in any field other than that of Author in WORK, use the modern version of the name.<br/>Tip: To identify the modern form of a name, search in PERSON for any form in <b>Name</b>, original, translated, pseudonym, etc.'
         },
         search_type: {
+          label: 'Words to match',
           all_words: 'All words',
           any_word: 'Any of the words'
         }
@@ -548,12 +581,16 @@ export default {
     },
     button: {
       search: 'Search',
-      back: 'Back',
+      edit: 'Edit search',
+      new_search: 'New search',
+      remove_filter: 'Remove filter: {filter}',
       clear: 'Clear',
       create_item: 'Create new Item'
     },
     results: {
-      results: 'Results',
+      searching: 'Searching… large searches can take up to a minute.',
+      range: 'Results {from}–{to} of {total}',
+      not_found_hint: 'Check the spelling, remove a filter, or search in all the bibliographies.',
       subject: 'Subject:',
       sort_by: 'Sort by:',
       sort_option: {
@@ -570,7 +607,24 @@ export default {
     description: 'Description',
     alias: 'Alias',
     cnum_description: 'textual witness',
-    back: 'Go back',
+    loading: 'Loading the record…',
+    back_to_results: 'Back to the results',
+    back_to_search: 'Search: {type}',
+    previous_result: 'Previous result',
+    next_result: 'Next result',
+    result_position: '{position} of {total}',
+    view_in_factgrid: 'View in FactGrid',
+    on_this_page: 'On this page',
+    show_more: 'Show {count} more',
+    show_all: 'Show all ({count})',
+    show_details: 'Show details',
+    notes_placeholder: 'Write notes…',
+    notes_align: 'Alignment',
+    mode: {
+      read: 'Read',
+      edit: 'Edit',
+      label: 'Page mode'
+    },
     identifiers: 'Identifiers',
     related_items: 'Related items',
     notes: 'Notes',
@@ -583,8 +637,7 @@ export default {
     },
     create: {
       button: {
-        text: 'Create item',
-        enabled: 'Create a new item'
+        text: 'Create item'
       },
       calculating_new_pbid: 'Calculating new PhiloBiblon ID ..'
     },
@@ -734,6 +787,10 @@ export default {
       deleted: 'Successfully deleted'
     }
   },
+  error: {
+    not_found: 'Page not found',
+    home: 'Go to the home page'
+  },
   wiki: {
     search: {
       placeholder: 'Search in PhiloBiblon',
@@ -742,6 +799,7 @@ export default {
     }
   },
   footer: {
+    bibliographies: 'Bibliographies',
     citation: 'Volume 2025, Number 1 (January) ISSN 1096-6609'
   }
 }

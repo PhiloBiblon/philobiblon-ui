@@ -1,150 +1,221 @@
 <template>
-  <v-footer color="white" class="over-menu mt-10">
-    <v-row density="comfortable">
-      <v-col cols="12" sm="3" class="text-center" align-self="center">
-        <span class="text-black text-h4">Philo</span>
-        <a class="footer_a blog-link" target="_blank" href="https://philoblog.hypotheses.org/">
-          <span class="font-weight-light text-h4">BLOG</span>
-        </a>
-      </v-col>
-      <v-col cols="12" sm="3">
-        <v-list density="compact">
-          <v-list-item v-for="(item, index) in links_col_1" :key="index" link @click="goTo(item.link)">
-            <v-list-item-title class="footer-nav-link">
-              {{ item.label }}
-            </v-list-item-title>
-          </v-list-item>
-        </v-list>
-      </v-col>
-      <v-col cols="12" sm="3">
-        <v-list density="compact">
-          <v-list-item v-for="(item, index) in links_col_2" :key="index" link @click="goTo(item.link)">
-            <v-list-item-title class="footer-nav-link">
-              {{ item.label }}
-            </v-list-item-title>
-          </v-list-item>
-        </v-list>
-      </v-col>
-      <v-col cols="12" sm="3">
-        <v-container>
-          <v-row density="comfortable">
-            <v-col>
-              <a href="https://bsky.app/profile/philobiblon.bsky.social" class="me-3">
-                <icons-social-bluesky-icon />
-              </a>
-              <a href="https://hcommons.social/@PhiloBiblon_Berkeley" class="me-3">
-                <icons-social-mastodon-icon />
-              </a>
-              <a href="https://youtube.com/channel/UCOVWrLQiC1bPvt57pYQQeJQ/videos" class="me-3">
-                <icons-social-youtube-icon />
-              </a>
-              <a href="https://instagram.com/p/B6Ihdigpv1G/" class="me-3">
-                <icons-social-instagram-icon />
-              </a>
-            </v-col>
-          </v-row>
-          <v-row density="comfortable">
-            <v-col>
-              <a role="button" class="footer_a text-body-2 cite-link" @click="goTo('/wiki/Citation')">
-                How to cite PhiloBiblon
-              </a>
-            </v-col>
-          </v-row>
-          <v-row density="comfortable">
-            <v-col class="text-caption">
-              {{ t('footer.citation') }}
-            </v-col>
-          </v-row>
-        </v-container>
-      </v-col>
-      <v-col cols="12" class="text-center">
-        <v-container fluid>
-          <div class="d-flex flex-wrap justify-space-evenly align-center ga-6">
-            <a href="https://www.ub.edu" target="_blank" rel="noopener noreferrer">
-              <img src="/img/footer/universitat_barcelona.png" alt="Universitat de Barcelona">
-            </a>
-            <a href="https://www.upf.edu" target="_blank" rel="noopener noreferrer">
-              <img src="/img/footer/upf.png" alt="Universitat Pompeu Fabra">
-            </a>
-            <a href="https://bancroft.berkeley.edu" target="_blank" rel="noopener noreferrer">
-              <img src="/img/footer/the_bancroft.png" alt="The Bancroft Library">
-            </a>
-            <a href="https://larramendi.es/fundacion/" target="_blank" rel="noopener noreferrer">
-              <img src="/img/footer/ilf.png" alt="Fundación Ignacio Larramendi">
-            </a>
-            <a href="https://fds.es" target="_blank" rel="noopener noreferrer">
-              <img src="/img/footer/fds.png" alt="Fundación Duques de Soria" height="30">
+  <footer class="site-footer" :class="{ 'site-footer--compact': compact }">
+    <div class="wrap">
+      <div v-if="!compact" class="site-footer__top">
+        <div class="site-footer__project">
+          <a class="site-footer__blog" href="https://philoblog.hypotheses.org/" target="_blank" rel="noopener">
+            Philo<b>Blog</b>
+          </a>
+          <div class="site-footer__social">
+            <a
+              v-for="network in networks"
+              :key="network.name"
+              :href="network.url"
+              :aria-label="network.name"
+              :title="network.name"
+              target="_blank"
+              rel="noopener"
+            >
+              <component :is="network.icon" />
             </a>
           </div>
-        </v-container>
-      </v-col>
-      <v-col class="text-center text-caption">
-        &copy; {{ new Date().getFullYear() }}
-        <span class="version">
-          v.{{ config.version }}
-        </span>
-        <v-tooltip location="top" content-class="privacy-tooltip">
-          <template #activator="{ props: tooltipProps }">
-            <span v-bind="tooltipProps">
-              <a class="version footer_a" @click="goTo('/privacy-policy')">
+        </div>
+        <nav class="site-footer__links" :aria-label="t('footer.bibliographies')">
+          <NuxtLink v-for="link in bibliographyLinks" :key="link.path" :to="localePath(link.path)">
+            {{ link.label }}
+          </NuxtLink>
+        </nav>
+      </div>
+
+      <div v-if="!compact" class="site-footer__partners">
+        <a
+          v-for="partner in partners"
+          :key="partner.name"
+          :href="partner.url"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <img :src="partner.logo" :alt="partner.name" :height="partner.height" loading="lazy">
+        </a>
+      </div>
+
+      <div class="site-footer__legal">
+        <span>&copy; {{ new Date().getFullYear() }} PhiloBiblon<template v-if="!compact">. {{ t('footer.citation') }}</template></span>
+        <span class="site-footer__legal-end">
+          <v-tooltip location="top" max-width="420">
+            <template #activator="{ props: tooltipProps }">
+              <NuxtLink v-bind="tooltipProps" :to="localePath('/privacy-policy')">
                 {{ t('privacyPolicy.label') }}
-              </a>
-            </span>
-          </template>
-          <p class="tooltip">
+              </NuxtLink>
+            </template>
             {{ t('privacyPolicy.tooltip') }}
-          </p>
-        </v-tooltip>
-      </v-col>
-    </v-row>
-  </v-footer>
+          </v-tooltip>
+          <span>v.{{ config.version }}</span>
+        </span>
+      </div>
+    </div>
+  </footer>
 </template>
 
 <script setup>
 import { useI18n } from 'vue-i18n'
+import BlueskyIcon from '~/components/icons/social/BlueskyIcon.vue'
+import InstagramIcon from '~/components/icons/social/InstagramIcon.vue'
+import MastodonIcon from '~/components/icons/social/MastodonIcon.vue'
+import YoutubeIcon from '~/components/icons/social/YoutubeIcon.vue'
+
+defineProps({
+  // A single line: copyright, privacy policy and version.
+  compact: { type: Boolean, default: false }
+})
 
 const { t } = useI18n()
 const config = useRuntimeConfig().public
-const router = useRouter()
+const baseURL = useRuntimeConfig().app.baseURL.replace(/\/$/, '')
 const localePath = useLocalePath()
 
-const links_col_1 = [
-  { label: 'ABOUT PhiloBiblon', link: '/wiki/About' },
-  { label: 'HELP', link: '/wiki/Help' },
-  { label: 'RESOURCES', link: '/wiki/Resources' },
-  { label: 'COLLABORATE', link: '/wiki/Collaborate' }
-]
-const links_col_2 = [
-  { label: 'BETA', link: '/wiki/Beta' },
-  { label: 'BIPA', link: '/wiki/Bipa' },
-  { label: 'BITAGAP', link: '/wiki/Bitagap' },
-  { label: 'BITECA', link: '/wiki/Biteca' }
+const bibliographyLinks = [
+  { label: 'BETA', path: '/wiki/Beta' },
+  { label: 'BIPA', path: '/wiki/Bipa' },
+  { label: 'BITAGAP', path: '/wiki/Bitagap' },
+  { label: 'BITECA', path: '/wiki/Biteca' }
 ]
 
-function goTo (path) {
-  router.push(localePath(path))
-}
+const networks = [
+  { name: 'Bluesky', url: 'https://bsky.app/profile/philobiblon.bsky.social', icon: BlueskyIcon },
+  { name: 'Mastodon', url: 'https://hcommons.social/@PhiloBiblon_Berkeley', icon: MastodonIcon },
+  { name: 'YouTube', url: 'https://youtube.com/channel/UCOVWrLQiC1bPvt57pYQQeJQ/videos', icon: YoutubeIcon },
+  { name: 'Instagram', url: 'https://instagram.com/p/B6Ihdigpv1G/', icon: InstagramIcon }
+]
+
+const partners = [
+  { name: 'Universitat de Barcelona', url: 'https://www.ub.edu', logo: `${baseURL}/img/footer/universitat_barcelona.png`, height: 44 },
+  { name: 'Universitat Pompeu Fabra', url: 'https://www.upf.edu', logo: `${baseURL}/img/footer/upf.png`, height: 52 },
+  { name: 'The Bancroft Library', url: 'https://bancroft.berkeley.edu', logo: `${baseURL}/img/footer/the_bancroft.png`, height: 52 },
+  { name: 'Fundación Ignacio Larramendi', url: 'https://larramendi.es/fundacion/', logo: `${baseURL}/img/footer/ilf.png`, height: 71 },
+  { name: 'Fundación Duques de Soria', url: 'https://fds.es', logo: `${baseURL}/img/footer/fds.png`, height: 30 }
+]
 </script>
 
 <style scoped>
-.over-menu {
-  z-index: 7;
+.site-footer {
+  margin-top: 64px;
+  padding-block: 32px 20px;
+  border-top: 1px solid var(--pb-line);
 }
-:deep(.footer-nav-link) {
-  font-weight: 500;
-  font-size: 14px;
-  letter-spacing: normal;
-}
-.footer_a {
+
+.site-footer a {
+  color: var(--pb-ink);
   text-decoration: none;
-  color: #b71c1c;
-  cursor: pointer;
 }
-.footer_a:hover {
-  border-bottom: 1px solid #b71c1c;
+
+.site-footer a:hover {
+  color: var(--pb-rubric);
+  text-decoration: underline;
 }
-.version {
-  float: right;
-  margin-right: 20px;
+
+/* A logo: without the arrow of the external links */
+.site-footer .site-footer__blog {
+  padding: 0;
+  background: none;
+}
+
+.site-footer__top,
+.site-footer__project,
+.site-footer__links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.site-footer__top {
+  justify-content: space-between;
+  gap: 12px 40px;
+}
+
+.site-footer__project {
+  gap: 4px 20px;
+}
+
+.site-footer__links {
+  gap: 4px 28px;
+}
+
+.site-footer__blog {
+  font-family: var(--v-font-heading);
+  font-size: 1.75rem;
+  line-height: 1.2;
+}
+
+.site-footer__blog b {
+  font-weight: 400;
+  color: var(--pb-rubric);
+}
+
+.site-footer__social {
+  display: flex;
+  gap: 4px;
+}
+
+.site-footer__social a {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+}
+
+.site-footer__social :deep(svg) {
+  width: 24px;
+  height: 24px;
+}
+
+.site-footer__links a {
+  padding-block: 6px;
+}
+
+.site-footer__partners {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px 40px;
+  margin-top: 28px;
+  padding-block: 24px;
+  border-block: 1px solid var(--pb-line);
+}
+
+.site-footer__partners img {
+  display: block;
+  width: auto;
+}
+
+.site-footer__legal {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 24px;
+  margin-top: 16px;
+  font-size: .9375rem;
+  color: var(--pb-ink-soft);
+}
+
+.site-footer__legal-end {
+  display: flex;
+  gap: 24px;
+}
+
+.site-footer--compact {
+  margin-top: 48px;
+  padding-block: 14px;
+}
+
+.site-footer--compact .site-footer__legal {
+  margin-top: 0;
+}
+
+@media (max-width: 759px) {
+  .site-footer__partners {
+    justify-content: flex-start;
+  }
 }
 </style>

@@ -1,7 +1,7 @@
 <template>
   <div v-if="valueToView">
     <component
-      :is="typeComponentMap[valueToView.type]"
+      :is="typeComponentMap[valueToView.type] ?? TypeReadOnly"
       v-if="valueToView.type"
       :label="label"
       :type="type"
@@ -14,12 +14,26 @@
       @new-value="emit('new-value', $event)"
     />
   </div>
+  <div v-else-if="loading" class="value-loading" />
+  <v-btn
+    v-else-if="loadError"
+    variant="text"
+    color="primary"
+    size="small"
+    prepend-icon="mdi-refresh"
+    class="ms-n2"
+    :title="t('messages.error.sparql_failed')"
+    @click="load"
+  >
+    {{ t('common.retry') }}
+  </v-btn>
 </template>
 
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '~/stores/auth'
+import TypeReadOnly from '~/components/item/value/type/ReadOnly.vue'
 import TypeText from '~/components/item/value/type/Text.vue'
 import TypeCoordinate from '~/components/item/value/type/Coordinate.vue'
 import TypeEntity from '~/components/item/value/type/Entity.vue'
@@ -55,25 +69,38 @@ const props = defineProps({
 const emit = defineEmits(['on-blur', 'new-value', 'delete-claim', 'delete-qualifier', 'create-reference', 'delete-reference'])
 
 const { $notification, $wikibase } = useNuxtApp()
-const { locale } = useI18n()
+const { t, locale } = useI18n()
 const authStore = useAuthStore()
 
 const valueToView = ref(null)
+const loading = ref(true)
+const loadError = ref(false)
 const isEditable = computed(() => props.mode === 'edit')
 
-onMounted(async () => {
-  const result = await $wikibase.getWbValue(
-    props.value.property,
-    props.value.datatype,
-    props.value.datavalue?.value,
-    locale.value
-  )
-  if (result) {
-    result.useDefault = props.value.datavalue?.default !== false
-    result.property = props.value.property
+onMounted(load)
+
+async function load () {
+  loading.value = true
+  loadError.value = false
+  try {
+    const result = await $wikibase.getWbValue(
+      props.value.property,
+      props.value.datatype,
+      props.value.datavalue?.value,
+      locale.value
+    )
+    if (result) {
+      result.useDefault = props.value.datavalue?.default !== false
+      result.property = props.value.property
+    }
+    valueToView.value = result
+  } catch (error) {
+    console.error(error)
+    loadError.value = true
+  } finally {
+    loading.value = false
   }
-  valueToView.value = result
-})
+}
 
 function editValue (editableData) {
   if (!editableData.validation.valid ||

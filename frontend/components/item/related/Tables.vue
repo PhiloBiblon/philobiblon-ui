@@ -1,19 +1,11 @@
 <template>
   <div>
-    <v-container v-if="countError" class="mt-2">
-      <v-alert type="error" density="compact">
-        {{ t('messages.error.sparql_failed') }}
-        <template #append>
-          <v-btn variant="outlined" size="small" @click="loadCounts()">
-            {{ t('common.retry') }}
-          </v-btn>
-        </template>
-      </v-alert>
-    </v-container>
+    <item-util-load-error v-if="countError" @retry="loadCounts" />
     <template v-else-if="counts">
       <template v-for="(refs, index) in groups" :key="index">
         <item-related-table
           v-if="counts[index] > 0"
+          :id="getGroupId(index)"
           :item-id="itemId"
           :table="table"
           :references="refs"
@@ -26,7 +18,6 @@
 
 <script setup>
 import { onMounted, ref } from 'vue'
-import { useI18n } from 'vue-i18n'
 import { SUBJECT_PROPERTIES } from '~/service/query.service'
 import { countsByGroup } from '~/service/query.templates'
 
@@ -35,10 +26,9 @@ const props = defineProps({
   table: { type: String, required: true }
 })
 
-const emit = defineEmits(['has-related-table'])
+const emit = defineEmits(['loaded'])
 
 const { $wikibase } = useNuxtApp()
-const { t } = useI18n()
 
 // Totals per group (same order as relatedTables[table]) once loaded, null while loading.
 const counts = ref(null)
@@ -442,6 +432,15 @@ async function loadCounts () {
     counts.value = null
     countError.value = true
   }
-  emit('has-related-table', counts.value?.some(c => c > 0) || countError.value)
+  emit('loaded', {
+    groups: groups
+      .map(({ label }, index) => ({ id: getGroupId(index), label, total: counts.value?.[index] ?? 0 }))
+      .filter(({ total }) => total > 0),
+    failed: countError.value
+  })
+}
+
+function getGroupId (index) {
+  return `related-${index}`
 }
 </script>

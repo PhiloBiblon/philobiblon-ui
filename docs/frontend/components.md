@@ -6,29 +6,38 @@ This document explains the component structure and patterns used in the PhiloBib
 
 ```
 components/
-├── common/              # Reusable UI components
-├── create/              # Item creation form components
+├── create/              # Item creation page (bibliography choice)
+├── home/                # Home page: quick search and record types
 ├── item/                # Wikibase item display/edit components
-│   ├── Base.vue         # Read-only item view
-│   ├── Claims.vue       # Claims list
-│   ├── Create.vue       # Item creation form (wrapper)
+│   ├── Base.vue         # Item page: header, statements, index, related items, notes
+│   ├── Claims.vue       # List of statements
+│   ├── Create.vue       # Item creation form
 │   ├── Notes.vue        # Notes section
+│   ├── PageIndex.vue    # "On this page" index
+│   ├── Skeleton.vue     # Placeholder while the item loads
 │   ├── claim/           # Claim/statement components
 │   ├── qualifier/       # Qualifier components
 │   ├── reference/       # Reference components
 │   ├── related/         # Related items components
-│   ├── util/            # Utility components (editable fields)
+│   ├── util/            # Editable fields, buttons, folded content, load errors
 │   └── value/           # Value type components (URL, Date, Entity, etc.)
 ├── search/              # Search interface
-│   ├── Base.vue
+│   ├── Base.vue         # Search page: form, summary of the search, results
 │   ├── Filters.vue      # Dynamic search form
-│   ├── Results.vue      # Results table
-│   └── Simple.vue       # Simple search input
+│   ├── Results.vue      # List of results
+│   ├── Simple.vue       # Quick search (site bar and home page)
+│   └── util/            # Fields of the search form and their help
 ├── LanguagesMenu.vue    # Language switcher
+├── PageHeading.vue      # Heading of a page
 └── PhiloFooter.vue      # Footer
 ```
 
 All components are **auto-imported** by Nuxt — no explicit `import` needed in `<script setup>`.
+The name comes from the path (`item/util/AddButton.vue` → `<item-util-add-button>`). Do not call a
+component `Index.vue`: Nuxt drops that word from the name.
+
+For colours, typography, page structure and the components to reuse, see
+[Visual design](visual-design.md).
 
 ## Component Style — Script Setup
 
@@ -56,7 +65,8 @@ onMounted(async () => { ... })
 
 ### item/Base.vue — Item Display
 
-Displays a Wikibase item in read-only (or edit) mode.
+Displays a Wikibase item. Logged-in users switch between reading and editing it: components ask
+`useItemEditing()` which of the two applies (see [Visual design](visual-design.md#reading-and-editing)).
 
 #### Data Loading
 
@@ -101,9 +111,9 @@ const valueComponent = computed(() => {
 
 ### item/util/EditTextField.vue — Inline Editing
 
-A reusable component for inline editing of text values. Switches between display and edit mode.
+A reusable field for inline editing of text values, with its save, cancel and remove buttons.
 
-Props: `value`, `save` (async function), `delete` (function), `mode`
+Props: `value`, `save` (async function), `delete` (function), `mode`, `multiline` (grows with a long text)
 
 ```vue
 <ItemUtilEditTextField
@@ -117,10 +127,13 @@ Props: `value`, `save` (async function), `delete` (function), `mode`
 ### search/Filters.vue — Dynamic Search Form
 
 Generates search forms dynamically from per-table JSON config. Persists form state in `useQueryStatusStore`.
+Once a search has run, the form folds into a summary of its filters (`service/search-filters.js`), each
+of which can be removed.
 
 ### search/Results.vue — Search Results
 
-Displays SPARQL query results in a paginated table. Pagination and sort state are persisted in `useQueryStatusStore`.
+Displays SPARQL query results in a paginated list. Pagination, sort state and the last opened result are
+kept in `useQueryStatusStore`: going back from an item returns to the same place of the list.
 
 ### LanguagesMenu.vue — Language Switcher
 
@@ -150,13 +163,11 @@ function onSave(newValue) {
 ### 2. Provide/Inject for Deep Hierarchies
 
 ```javascript
-// Ancestor component
-provide('table', table)
-provide('database', database)
+// Item page
+const { mode, setMode, isEditing } = provideItemEditing()
 
-// Deep descendant
-const table = inject('table')
-const database = inject('database')
+// Any component below it
+const isEditing = useItemEditing()
 ```
 
 ### 3. Pinia for Global State
@@ -223,6 +234,7 @@ Vuetify utility classes work as before:
 
 ## Next Steps
 
+- [Visual design](visual-design.md) — Colours, typography, page structure and shared components
 - [Services](services.md) — How components use services
 - [State Management](state-management.md) — How components use Pinia stores
 - [item-forms](item-forms.md) — `components/item/Create.vue`'s label/validation/defaults engine

@@ -1,33 +1,26 @@
 <template>
-  <v-menu content-class="lang-menu">
+  <v-menu location="bottom end">
     <template #activator="{ props: activatorProps }">
       <v-btn
         v-bind="activatorProps"
-        variant="text"
-        class="d-flex align-center pa-1"
-        :aria-label="t('common.language_selector')"
+        class="language-btn"
+        append-icon="mdi-chevron-down"
+        :aria-label="`${t('common.language_selector')}: ${currentLanguage?.name} (${locale})`"
       >
-        <v-img
-          :src="localeFlag"
-          alt=""
-          aria-hidden="true"
-          :width="27"
-          :height="15"
-        />
+        <span class="d-none d-sm-inline">{{ currentLanguage?.name }}</span>
+        <span class="d-sm-none text-uppercase">{{ locale }}</span>
       </v-btn>
     </template>
-    <v-list theme="light">
+    <v-list>
       <v-list-item
-        v-for="(item, index) in languages"
-        :key="index"
-        density="compact"
-        @click="changeLocale(index)"
-      >
-        <template #prepend>
-          <v-img :src="item.image" alt="" aria-hidden="true" :width="27" :height="15" class="mr-3" />
-        </template>
-        <v-list-item-title>{{ item.name }}</v-list-item-title>
-      </v-list-item>
+        v-for="language in languages"
+        :key="language.locale"
+        :active="language.locale === locale"
+        :lang="language.locale"
+        :title="language.name"
+        color="primary"
+        @click="setLocale(language.locale)"
+      />
     </v-list>
   </v-menu>
 </template>
@@ -36,29 +29,22 @@
 import { computed } from 'vue'
 
 const { locale, setLocale, t } = useI18n()
-const config = useRuntimeConfig()
-const baseURL = config.app.baseURL.replace(/\/$/, '')
 
 const languages = [
-  { locale: 'ca', name: 'Català', image: `${baseURL}/img/flags/flag_catalonia.gif` },
-  { locale: 'es', name: 'Español', image: `${baseURL}/img/flags/flag_spain.gif` },
-  { locale: 'en', name: 'English', image: `${baseURL}/img/flags/flag_unitedstates.gif` },
-  { locale: 'gl', name: 'Galego', image: `${baseURL}/img/flags/flag_galicia.gif` },
-  { locale: 'pt', name: 'Português', image: `${baseURL}/img/flags/flag_portugal.gif` }
+  { locale: 'ca', name: 'Català' },
+  { locale: 'es', name: 'Español' },
+  { locale: 'en', name: 'English' },
+  { locale: 'gl', name: 'Galego' },
+  { locale: 'pt', name: 'Português' }
 ]
 
-const localeFlag = computed(() => languages.find(lang => lang.locale === locale.value)?.image ?? '')
-
-function changeLocale (index) {
-  if (!Number.isFinite(index) || !Number.isInteger(index) || index < 0 || index >= languages.length) {
-    return
-  }
-  setLocale(languages[index].locale)
-}
+const currentLanguage = computed(() => languages.find(language => language.locale === locale.value))
 </script>
 
 <style scoped>
-:deep(.v-image__image--cover) {
-  background-size: unset !important;
+.language-btn {
+  min-width: 0;
+  padding-inline: 10px;
+  font-size: 1rem;
 }
 </style>

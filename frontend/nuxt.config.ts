@@ -1,25 +1,28 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
 import { en as vuetifyEn, ca as vuetifyCa, es as vuetifyEs, pt as vuetifyPt } from 'vuetify/locale'
 
+const baseURL = process.env.BASE_URL || '/'
+
 export default defineNuxtConfig({
   ssr: false,
 
   app: {
-    baseURL: process.env.BASE_URL || '/',
+    baseURL,
     head: {
-      titleTemplate: '%s - philobiblon-viewer',
-      title: 'philobiblon-viewer',
+      title: 'PhiloBiblon',
       htmlAttrs: {
         lang: 'en'
       },
       meta: [
         { charset: 'utf-8' },
         { name: 'viewport', content: 'width=device-width, initial-scale=1' },
-        { name: 'description', content: '' },
+        { name: 'description', content: 'Free bio-bibliographical database of texts written in the Romance vernaculars of the Iberian Peninsula during the Middle Ages and the early Renaissance.' },
+        { name: 'theme-color', content: '#b71c1c' },
         { name: 'format-detection', content: 'telephone=no' }
       ],
       link: [
-        { rel: 'icon', type: 'image/x-icon', href: '/favicon.ico' }
+        // Nuxt does not add the base path to these links.
+        { rel: 'icon', type: 'image/x-icon', href: `${baseURL.replace(/\/?$/, '/')}favicon.ico` }
       ]
     }
   },
@@ -40,12 +43,10 @@ export default defineNuxtConfig({
 
   css: [
     '@mdi/font/css/materialdesignicons.css',
-    '@fontsource/roboto/100.css',
-    '@fontsource/roboto/300.css',
-    '@fontsource/roboto/400.css',
-    '@fontsource/roboto/500.css',
-    '@fontsource/roboto/700.css',
-    '@fontsource/roboto/900.css',
+    '@fontsource-variable/source-sans-3/wght.css',
+    '@fontsource-variable/source-sans-3/wght-italic.css',
+    '@fontsource-variable/alegreya/wght.css',
+    '@fontsource-variable/alegreya/wght-italic.css',
     '@/assets/css/main.css'
   ],
 
@@ -90,26 +91,23 @@ export default defineNuxtConfig({
       theme: {
         defaultTheme: 'light',
         themes: {
+          // Keep in step with the --pb-* variables of assets/css/main.css
           light: {
             colors: {
+              background: '#ffffff',
+              surface: '#ffffff',
+              'on-background': '#221d26',
+              'on-surface': '#221d26',
               primary: '#b71c1c',
-              secondary: '#e57373',
-              accent: '#ff8a80',
-              info: '#26a69a',
-              warning: '#ffc107',
-              error: '#dd2c00',
-              success: '#69f0ae'
-            }
-          },
-          dark: {
-            colors: {
-              primary: '#b71c1c',
-              secondary: '#e57373',
-              accent: '#ff8a80',
-              info: '#26a69a',
-              warning: '#ffc107',
-              error: '#dd2c00',
-              success: '#69f0ae'
+              secondary: '#24598a',
+              info: '#24598a',
+              warning: '#8a5a00',
+              error: '#b3261e',
+              success: '#2c6e49'
+            },
+            variables: {
+              'high-emphasis-opacity': 1,
+              'medium-emphasis-opacity': 0.75
             }
           }
         }

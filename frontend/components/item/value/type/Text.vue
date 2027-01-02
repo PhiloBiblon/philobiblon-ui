@@ -1,6 +1,6 @@
 <template>
   <div>
-    <span v-if="!isUserLogged">
+    <span v-if="!isEditing">
       <!-- eslint-disable-next-line vue/no-v-html -->
       <span v-html="contentView" />
     </span>
@@ -20,7 +20,6 @@
 
 <script setup>
 import { computed, reactive } from 'vue'
-import { useAuthStore } from '~/stores/auth'
 
 defineOptions({ inheritAttrs: false })
 
@@ -36,10 +35,9 @@ const props = defineProps({
 const emit = defineEmits(['on-blur', 'new-value'])
 
 const { $sanitize } = useNuxtApp()
-const authStore = useAuthStore()
 
 const valueToView_ = reactive({ ...props.valueToView })
-const isUserLogged = computed(() => authStore.isLogged)
+const isEditing = useItemEditing()
 const contentView = computed(() => $sanitize(props.valueToView.value))
 
 function editValue (newValue, oldValue) {

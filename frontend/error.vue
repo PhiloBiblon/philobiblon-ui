@@ -1,18 +1,18 @@
 <template>
-  <v-app theme="dark">
-    <h1 v-if="error.statusCode === 404">
-      {{ pageNotFound }}
-    </h1>
-    <h1 v-else>
-      {{ otherError }}
-    </h1>
-    <NuxtLink to="/" @click="handleError">
-      Home page
-    </NuxtLink>
+  <v-app>
+    <main class="error-page">
+      <p class="error-page__name"><b>Philo</b>Biblon</p>
+      <h1 class="section-heading">{{ title }}</h1>
+      <v-btn color="primary" variant="flat" size="large" class="mt-6" @click="goHome">
+        {{ t('error.home') }}
+      </v-btn>
+    </main>
   </v-app>
 </template>
 
 <script setup>
+import { computed } from 'vue'
+
 const props = defineProps({
   error: {
     type: Object,
@@ -20,20 +20,33 @@ const props = defineProps({
   }
 })
 
-const pageNotFound = '404 Not Found'
-const otherError = 'An error occurred'
+// No component has set up i18n here: the page replaces the whole application.
+const { $i18n } = useNuxtApp()
+const t = key => $i18n.t(key)
 
-useHead({
-  title: props.error?.statusCode === 404 ? pageNotFound : otherError
-})
+const title = computed(() => props.error?.statusCode === 404
+  ? t('error.not_found')
+  : t('messages.error.something_went_wrong'))
 
-function handleError () {
+useHead({ title })
+
+function goHome () {
   clearError({ redirect: '/' })
 }
 </script>
 
 <style scoped>
-h1 {
-  font-size: 20px;
+.error-page {
+  width: min(560px, 100%);
+  margin-inline: auto;
+  padding: 15vh 24px;
+}
+
+.error-page__name {
+  margin-bottom: 32px;
+  font-family: var(--v-font-heading);
+  font-size: 1.875rem;
+  line-height: 1;
+  color: var(--pb-rubric);
 }
 </style>
