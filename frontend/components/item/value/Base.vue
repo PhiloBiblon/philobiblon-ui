@@ -1,7 +1,7 @@
 <template>
   <div v-if="valueToView">
     <component
-      :is="typeComponentMap[valueToView.type]"
+      :is="typeComponentMap[valueToView.type] ?? TypeReadOnly"
       v-if="valueToView.type"
       :label="label"
       :type="type"
@@ -33,6 +33,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '~/stores/auth'
+import TypeReadOnly from '~/components/item/value/type/ReadOnly.vue'
 import TypeText from '~/components/item/value/type/Text.vue'
 import TypeCoordinate from '~/components/item/value/type/Coordinate.vue'
 import TypeEntity from '~/components/item/value/type/Entity.vue'

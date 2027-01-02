@@ -85,13 +85,18 @@ function handleInput () {
 
 async function edit () {
   if (isEditable.value && props.save) {
-    await props.save(currentText.value, consolidatedText.value)
+    const newText = currentText.value
+    await props.save(newText, consolidatedText.value)
       .then((response) => {
         if (response) {
           if (!response.success) {
             throw new Error(response.info)
           }
-          consolidatedText.value = currentText.value
+          consolidatedText.value = newText
+          // Leaving the field while it was being saved has put the old text back
+          if (!focussed.value) {
+            currentText.value = newText
+          }
           $notification.success(t('messages.success.updated'))
         }
       })

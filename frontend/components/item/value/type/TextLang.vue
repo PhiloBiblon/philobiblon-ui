@@ -5,7 +5,7 @@
       <item-util-edit-text-field
         class="field-pair__main"
         :label="label"
-        :value="valueToView_.value"
+        :value="consolidatedText"
         :save="editValue"
         :delete="deleteValue"
         :mode="mode"
@@ -47,9 +47,13 @@ const emit = defineEmits(['on-blur', 'new-value'])
 
 const { $notification, $wikibase } = useNuxtApp()
 const { t, locale } = useI18n()
+const { notifyError } = useNotifyError()
 const currentRecordStore = useCurrentRecordStore()
 
+// What the fields show, and what is stored: the text field must only get the latter, or it would
+// take every key typed as already saved.
 const valueToView_ = reactive({ ...props.valueToView })
+const consolidatedText = ref(props.valueToView.value)
 const consolidatedLanguage = ref(props.valueToView.language)
 
 const FALLBACK_LANGUAGES = [
@@ -145,13 +149,21 @@ function onChangeLanguage () {
           $notification.success(t('messages.success.updated'))
         }
       })
+      .catch((error) => {
+        valueToView_.language = consolidatedLanguage.value
+        notifyError(error)
+      })
   }
   emit('new-value', getMonolingualTextNewValue(valueToView_.value))
 }
 
-function editValue (newValue, oldValue) {
-  valueToView_.value = newValue
-  return props.save(getMonolingualTextValue(newValue, oldValue))
+async function editValue (newValue, oldValue) {
+  const response = await props.save(getMonolingualTextValue(newValue, oldValue))
+  if (response?.success) {
+    consolidatedText.value = newValue
+    valueToView_.value = newValue
+  }
+  return response
 }
 
 function getMonolingualTextValue (newValue, oldValue) {
