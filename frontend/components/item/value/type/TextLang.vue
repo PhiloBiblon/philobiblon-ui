@@ -139,14 +139,16 @@ function newTextValue (value) {
 
 function onChangeLanguage () {
   if (isEditable.value) {
-    props.save(getMonolingualTextValue(valueToView_.value, consolidatedText.value))
+    // What is sent: the fields can change while it is being saved
+    const { value: text, language } = valueToView_
+    props.save(getMonolingualTextValue(text, consolidatedText.value))
       .then((response) => {
         if (response) {
           if (!response.success) {
             throw new Error(response.info)
           }
-          consolidatedLanguage.value = valueToView_.language
-          consolidatedText.value = valueToView_.value
+          consolidatedLanguage.value = language
+          consolidatedText.value = text
           $notification.success(t('messages.success.updated'))
         }
       })

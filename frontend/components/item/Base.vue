@@ -148,6 +148,7 @@ const relatedGroups = ref([])
 const hasRelatedTable = ref(false)
 const hasNotes = ref(false)
 let templateClaimsRequested = false
+let lastTemplateRun = 0
 let lastRequestId = 0
 
 const typeLabel = computed(() => t(`menu.item.search.item.${props.table}.label`))
@@ -231,6 +232,7 @@ async function getEntity (refresh = false) {
       // The fresh claims may now hold what a template row was for: compute the rows again
       templateClaims.value = []
       templateClaimsRequested = false
+      lastTemplateRun++
     }
     item.value = entity
     label.value = await $wikibase.getValueByLang(entity.labels, locale.value)
@@ -291,6 +293,8 @@ async function handleClaims (entity, requestId) {
 async function appendTemplateClaims (existingClaims) {
   if (templateClaimsRequested) return
   templateClaimsRequested = true
+  // Rows computed from claims that have been read again since then are dropped
+  const run = lastTemplateRun
   try {
     const template = await $wikibase.getClaimsOrderForNewItem(props.table)
     if (!template) return
@@ -306,6 +310,7 @@ async function appendTemplateClaims (existingClaims) {
       if (!entityProperty?.datatype || entityProperty.datatype === 'external-id') continue
 
       const altLabel = await $wikibase.getEntityLabel(props.table, propId, locale.value)
+      if (run !== lastTemplateRun) return
       const defaultValue = propId === 'P131' ? getBibliographyClaimValue(props.database) : null
 
       templateClaims.value.push({
@@ -327,6 +332,7 @@ async function appendTemplateClaims (existingClaims) {
       })
     }
   } catch (err) {
+    if (run !== lastTemplateRun) return
     templateClaimsRequested = false
     throw err
   }

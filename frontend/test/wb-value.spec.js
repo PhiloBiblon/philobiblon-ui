@@ -20,6 +20,12 @@ describe('getWbValue', () => {
     expect(result.value).toBe('P31')
   })
 
+  it('falls back to the property id when the property is missing', async () => {
+    service.getEntity = async () => ({ id: 'P31', missing: '' })
+    const result = await getWbValue('P1', 'wikibase-property', { id: 'P31' }, 'en')
+    expect(result.value).toBe('P31')
+  })
+
   it('links a geo-shape value to Commons', async () => {
     expect(await getWbValue('P1', 'geo-shape', 'Data:Some shape.map', 'en')).toEqual({
       value: 'Data:Some shape.map',
