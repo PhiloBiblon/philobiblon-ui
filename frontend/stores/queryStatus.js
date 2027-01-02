@@ -3,6 +3,11 @@ import { ref } from 'vue'
 
 export const RESULTS_PER_PAGE = 50
 
+// FactGrid can take a minute to answer, and the search can be changed, dropped or left meanwhile:
+// only the answers to the last run of each query count. Shared by every search page, since a page
+// that was left can still get an answer.
+export const lastRun = { count: 0, items: 0 }
+
 export const useQueryStatusStore = defineStore('queryStatus', () => {
   const currentTable = ref(null)
   const showResults = ref(false)
@@ -49,6 +54,8 @@ export const useQueryStatusStore = defineStore('queryStatus', () => {
   }
 
   function resetStatus (table) {
+    lastRun.count++
+    lastRun.items++
     currentTable.value = table
     showResults.value = false
     currentPage.value = 1

@@ -332,18 +332,29 @@ async function appendTemplateClaims (existingClaims) {
   }
 }
 
-function editLabel (labelValue) {
-  return $wikibase.getWbEdit().label.set(
+async function editLabel (labelValue) {
+  const response = await $wikibase.getWbEdit().label.set(
     { id: item.value.id, language: locale.value, value: labelValue },
     authStore.requestConfig
   )
+  refreshIfReading()
+  return response
 }
 
-function editDescription (descriptionValue) {
-  return $wikibase.getWbEdit().description.set(
+async function editDescription (descriptionValue) {
+  const response = await $wikibase.getWbEdit().description.set(
     { id: item.value.id, language: locale.value, value: descriptionValue },
     authStore.requestConfig
   )
+  refreshIfReading()
+  return response
+}
+
+// A save that ends after switching to the reading view: the item read then may not have it yet.
+function refreshIfReading () {
+  if (!isEditing.value) {
+    getEntity(true)
+  }
 }
 </script>
 

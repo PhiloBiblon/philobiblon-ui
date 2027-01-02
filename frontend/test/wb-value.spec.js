@@ -3,7 +3,7 @@ import { WikibaseService } from '../service/wikibase.service.js'
 
 const service = {
   getEntity: async () => ({ labels: { en: { value: 'instance of' } } }),
-  getValueByLang: (labels, lang) => labels?.[lang],
+  getValueByLang: WikibaseService.prototype.getValueByLang,
   getPropertyUrl: id => `https://example.org/${id}`
 }
 const getWbValue = (...args) => WikibaseService.prototype.getWbValue.call(service, ...args)

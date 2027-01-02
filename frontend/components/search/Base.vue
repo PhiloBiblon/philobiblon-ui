@@ -48,7 +48,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '~/stores/auth'
-import { RESULTS_PER_PAGE, useQueryStatusStore } from '~/stores/queryStatus'
+import { lastRun, RESULTS_PER_PAGE, useQueryStatusStore } from '~/stores/queryStatus'
 
 const props = defineProps({
   table: { type: String, default: null },
@@ -72,9 +72,6 @@ const totalResults = ref(0)
 const searchedSubject = ref(null)
 const qs = ref(null)
 let searchErrorShown = false
-// FactGrid can take a minute to answer, and the search can be changed or dropped meanwhile: only
-// the answers to the last run of each query count.
-const lastRun = { count: 0, items: 0 }
 
 const waitingResults = computed(() => waitingItems.value || waitingCount.value)
 const activeDatabase = computed(() => form.value?.input?.group?.value || 'ALL')

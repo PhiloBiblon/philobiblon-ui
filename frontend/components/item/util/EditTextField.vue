@@ -58,7 +58,11 @@ const isEditable = computed(() => props.mode === 'edit')
 const isRemovable = computed(() => isEditable.value && !!props.delete)
 
 watch(() => props.value, (newValue) => {
-  currentText.value = newValue
+  // What is being typed stays when the stored value changes under it, e.g. on saving an earlier text
+  const isTyping = focussed.value && currentText.value !== consolidatedText.value
+  if (!isTyping) {
+    currentText.value = newValue
+  }
   consolidatedText.value = newValue
 })
 
@@ -84,8 +88,8 @@ function handleInput () {
 }
 
 async function edit () {
+  const newText = currentText.value
   if (isEditable.value && props.save) {
-    const newText = currentText.value
     await props.save(newText, consolidatedText.value)
       .then((response) => {
         if (response) {
@@ -96,6 +100,7 @@ async function edit () {
           // Leaving the field while it was being saved has put the old text back
           if (!focussed.value) {
             currentText.value = newText
+            emit('new-value', newText)
           }
           $notification.success(t('messages.success.updated'))
         }
@@ -104,7 +109,10 @@ async function edit () {
         notifyError(error)
       })
   }
-  myTextField.value?.blur?.()
+  // Leaving the field drops what is not saved: stay in it if more was typed while saving
+  if (currentText.value === newText) {
+    myTextField.value?.blur?.()
+  }
 }
 
 function restore () {

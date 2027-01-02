@@ -1,7 +1,7 @@
 <template>
   <li class="ritem">
     <NuxtLink :to="url" class="ritem__title">
-      <item-util-view-text-lang v-if="label" :value="label" />
+      <item-util-view-text-lang v-if="label?.value" :value="label" />
       <template v-else>{{ pbid }}</template>
     </NuxtLink>
     <p class="ritem__meta">

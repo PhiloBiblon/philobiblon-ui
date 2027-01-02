@@ -613,7 +613,7 @@ export class WikibaseService {
       }
     } else if (datatype === 'wikibase-property' && datavalue) {
       return this.getEntity(datavalue.id, lang).then(entity => ({
-        value: this.getValueByLang(entity.labels, lang)?.value ?? datavalue.id,
+        value: this.getValueByLang(entity.labels, lang)?.value || datavalue.id,
         url: this.getPropertyUrl(datavalue.id),
         type: 'property'
       }))

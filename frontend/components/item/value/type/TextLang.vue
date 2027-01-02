@@ -162,7 +162,6 @@ async function editValue (newValue, oldValue) {
   const response = await props.save(getMonolingualTextValue(newValue, oldValue))
   if (response?.success) {
     consolidatedText.value = newValue
-    valueToView_.value = newValue
   }
   return response
 }
